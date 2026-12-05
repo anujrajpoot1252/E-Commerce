@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders - ShopEase</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-name">ShopEase</span>
+        <span class="brand-sub">Order History</span>
+      </a>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="products.html" class="nav-link">Products</a>
+        <a href="cart.html" class="nav-link">
+          Cart <span class="cart-count-pill" id="headerCartCount">0</span>
+        </a>
+        <a href="orders.html" class="nav-link active">Orders</a>
+        <a href="login.html" class="nav-link" id="navAuthLink">Sign in</a>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot local"></span>Checking
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="section-header">
+      <h2 class="card-title">Order History</h2>
+      <a href="products.html" class="btn btn-secondary btn-sm">Shop products</a>
+    </div>
+
+    <div id="ordersContainer">
+      <div class="card">
+        <p class="muted-text">Loading orders...</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>ShopEase E-Commerce Platform</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="products.html">Catalog</a>
+        <a href="cart.html">Cart</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      const container = document.getElementById("ordersContainer");
+
+      async function loadOrders() {
+        try {
+          const orders = await ShopEaseAPI.getMyOrders();
+          if (!Array.isArray(orders) || orders.length === 0) {
+            container.innerHTML = `
+              <div class="card empty-state">
+                <h3>No orders placed yet</h3>
+                <p>Orders you place at checkout will appear here with tracking status.</p>
+                <a href="products.html" class="btn">Browse catalog</a>
+              </div>
+            `;
+            return;
+          }
+
+          container.innerHTML = orders
+            .map((order) => {
+              const status = order.status || "Placed";
+              const isCancelled = status.toLowerCase() === "cancelled";
+              const createdAt = order.createdAt
+                ? new Date(order.createdAt).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : "Recent";
+              const addr = order.shippingAddress || {};
+              const itemsMarkup = (order.items || [])
+                .map(
+                  (item) => `
+                  <div class="order-item-line">
+                    <span>${ShopEaseUI.escapeHtml(item.name)} × ${Number(item.quantity || 1)}</span>
+                    <span>${ShopEaseUI.formatINR(Number(item.price || 0) * Number(item.quantity || 1))}</span>
+                  </div>
+                `
+                )
+                .join("");
+
+              return `
+                <article class="order-card">
+                  <div class="order-top">
+                    <div>
+                      <div class="order-id">${ShopEaseUI.escapeHtml(order._id)}</div>
+                      <small class="order-date">${ShopEaseUI.escapeHtml(createdAt)} · ${ShopEaseUI.escapeHtml(
+                order.paymentMethod || "COD"
+              )}</small>
+                    </div>
+                    <span class="order-status ${isCancelled ? "cancelled" : "placed"}">${ShopEaseUI.escapeHtml(
+                status
+              )}</span>
+                  </div>
+
+                  <div class="order-items-list">${itemsMarkup}</div>
+
+                  ${
+                    addr.address
+                      ? `<div class="order-address">
+                          Ship to: ${ShopEaseUI.escapeHtml(addr.address)}, ${ShopEaseUI.escapeHtml(
+                          addr.city || ""
+                        )} (${ShopEaseUI.escapeHtml(addr.phone || "")})
+                        </div>`
+                      : ""
+                  }
+
+                  <div class="order-bottom">
+                    <strong class="order-total">Total: ${ShopEaseUI.formatINR(
+                      order.totalAmount
+                    )}</strong>
+                    ${
+                      !isCancelled
+                        ? `<button type="button" class="btn-danger btn-sm" data-action="cancel" data-id="${ShopEaseUI.escapeHtml(
+                            order._id
+                          )}">Cancel order</button>`
+                        : ""
+                    }
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+        } catch (err) {
+          container.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(
+            err.message || "Unable to load orders."
+          )}</div>`;
+        }
+      }
+
+      container.addEventListener("click", async (event) => {
+        const btn = event.target.closest('button[data-action="cancel"]');
+        if (!btn) return;
+        btn.disabled = true;
+        btn.textContent = "Cancelling...";
+        try {
+          await ShopEaseAPI.cancelOrder(btn.dataset.id);
+          ShopEaseUI.showToast("Order cancelled and stock restored.", "info");
+          await loadOrders();
+        } catch (err) {
+          ShopEaseUI.showToast(err.message || "Unable to cancel order.", "error");
+          btn.disabled = false;
+          btn.textContent = "Cancel order";
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        await ShopEaseUI.initShell();
+        await loadOrders();
+      });
+    })();
+  </script>
+</body>
+</html>

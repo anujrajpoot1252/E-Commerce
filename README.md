@@ -37,8 +37,19 @@ E-Commerce/
 │   └── server.js
 ├── database/
 │   ├── mongo_schema.js
-│   └── schema.sql
+│   ├── schema.sql
+│   └── seed.js
 ├── frontend/
+│   ├── css/ (style.css)
+│   ├── images/
+│   ├── js/ (api.js, main.js, cart.js)
+│   ├── cart.html
+│   ├── checkout.html
+│   ├── create-account.html
+│   ├── index.html
+│   ├── login.html
+│   ├── orders.html
+│   └── products.html
 ├── php/
 │   ├── config/ (config.php)
 │   ├── handlers/ (login_process.php, create_process.php)
@@ -47,7 +58,8 @@ E-Commerce/
 │   ├── create-account.php
 │   ├── index.php
 │   ├── login.php
-│   └── logout.php
+│   ├── logout.php
+│   └── session_status.php
 └── README.md
 ```
 
@@ -78,9 +90,17 @@ E-Commerce/
   - `php/account.php`: Protected user profile and token session inspector.
   - `php/logout.php`: Safe session termination.
 
+### Phase 3: Database Seeding and Frontend Storefront (Completed)
+- Created `database/seed.js` to populate 4 categories, 12 products, and default admin/customer accounts.
+- Enhanced backend `productController.js` (category & sort filtering) and `cartController.js` (`PUT /api/cart/update`).
+- Built multi-page storefront in `frontend/`:
+  - `frontend/js/api.js`, `frontend/js/main.js`, `frontend/js/cart.js`: REST API client with local preview fallback and shared UI components.
+  - `frontend/index.html`, `frontend/products.html`, `frontend/cart.html`, `frontend/checkout.html`, `frontend/orders.html`: Full browse, search, filter, cart, checkout, and order history flow.
+  - `frontend/login.html`, `frontend/create-account.html`: Client-side authentication pages with PHP session bridge (`php/session_status.php`).
+
 ### Next Milestone
-- Seed sample catalog data in MongoDB (`seed.js`).
-- Verify API endpoints end-to-end.
+- Install Node.js & MongoDB locally (or configure MongoDB Atlas URI in `backend/.env`), run `node database/seed.js`, and verify live REST endpoints end-to-end.
+- Build Admin Dashboard for product and order management.
 
 ---
 

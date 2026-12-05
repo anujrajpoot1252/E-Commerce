@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - ShopEase</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-name">ShopEase</span>
+        <span class="brand-sub">Checkout</span>
+      </a>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="products.html" class="nav-link">Products</a>
+        <a href="cart.html" class="nav-link">
+          Cart <span class="cart-count-pill" id="headerCartCount">0</span>
+        </a>
+        <a href="orders.html" class="nav-link">Orders</a>
+        <a href="login.html" class="nav-link" id="navAuthLink">Sign in</a>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot local"></span>Checking
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="checkoutFeedback"></div>
+
+    <div class="split-layout" id="checkoutLayout">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Shipping and Payment</h2>
+        </div>
+
+        <form id="checkoutForm">
+          <div class="form-group">
+            <label class="form-label" for="address">Street address</label>
+            <textarea
+              id="address"
+              name="address"
+              class="form-textarea"
+              rows="3"
+              required
+              placeholder="House / Flat number, street, landmark"
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="city">City</label>
+              <input
+                type="text"
+                id="city"
+                name="city"
+                class="form-input"
+                required
+                placeholder="New Delhi"
+              >
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="phone">Phone number</label>
+              <input
+                type="tel"
+                id="phone"
+                name="phone"
+                class="form-input"
+                required
+                minlength="10"
+                maxlength="15"
+                placeholder="9876543210"
+              >
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="form-label">Payment method</span>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" name="paymentMethod" value="COD" checked>
+                <span>Cash on Delivery (COD)</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="paymentMethod" value="UPI">
+                <span>UPI Payment</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="paymentMethod" value="Card">
+                <span>Credit / Debit Card</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" id="placeOrderBtn" class="btn-block">Place order</button>
+        </form>
+      </section>
+
+      <aside class="card">
+        <div class="card-header">
+          <h2 class="card-title">Order Summary</h2>
+        </div>
+
+        <div id="checkoutItemsList">
+          <p class="muted-text">Loading items...</p>
+        </div>
+
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span>Free</span>
+        </div>
+
+        <div class="summary-total">
+          <span>Total Payable</span>
+          <span id="checkoutTotal">₹0</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>ShopEase E-Commerce Platform</span>
+      <div class="footer-links">
+        <a href="products.html">Catalog</a>
+        <a href="cart.html">Cart</a>
+        <a href="orders.html">Orders</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      const form = document.getElementById("checkoutForm");
+      const placeOrderBtn = document.getElementById("placeOrderBtn");
+      const itemsList = document.getElementById("checkoutItemsList");
+      const totalEl = document.getElementById("checkoutTotal");
+      const feedback = document.getElementById("checkoutFeedback");
+      const layout = document.getElementById("checkoutLayout");
+
+      let currentCart = { items: [], totalPrice: 0 };
+
+      function renderSummary() {
+        const items = currentCart.items || [];
+        totalEl.textContent = ShopEaseUI.formatINR(currentCart.totalPrice || 0);
+
+        if (items.length === 0) {
+          placeOrderBtn.disabled = true;
+          itemsList.innerHTML = `
+            <div class="alert alert-info alert-inline">
+              Your cart is empty. <a href="products.html" class="text-link">Browse products</a> to continue.
+            </div>
+          `;
+          return;
+        }
+
+        placeOrderBtn.disabled = false;
+        itemsList.innerHTML = items
+          .map((item) => {
+            const prod = item.productId || {};
+            const name = ShopEaseUI.escapeHtml(prod.name || "Product");
+            const qty = Number(item.quantity || 1);
+            const subtotal = Number(item.price || prod.price || 0) * qty;
+            return `
+              <div class="summary-row">
+                <span>${name} × ${qty}</span>
+                <span>${ShopEaseUI.formatINR(subtotal)}</span>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        feedback.innerHTML = "";
+
+        const address = document.getElementById("address").value.trim();
+        const city = document.getElementById("city").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const paymentMethod = form.querySelector('input[name="paymentMethod"]:checked')?.value || "COD";
+
+        if (!address || !city || !phone) {
+          feedback.innerHTML = '<div class="alert alert-error">Please fill in all shipping details.</div>';
+          return;
+        }
+
+        placeOrderBtn.disabled = true;
+        placeOrderBtn.textContent = "Placing order...";
+
+        try {
+          const result = await ShopEaseAPI.createOrder({
+            shippingAddress: { address, city, phone },
+            paymentMethod,
+          });
+          await ShopEaseUI.updateCartBadge();
+          const order = result.order || {};
+          layout.style.display = "none";
+          feedback.innerHTML = `
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Order Confirmed</h2>
+                <span class="order-status placed">${ShopEaseUI.escapeHtml(order.status || "Placed")}</span>
+              </div>
+              <p class="muted-text">
+                Your order has been placed and inventory has been updated.
+              </p>
+              <div class="summary-row">
+                <span>Order ID</span>
+                <span class="order-id">${ShopEaseUI.escapeHtml(order._id || "")}</span>
+              </div>
+              <div class="summary-row">
+                <span>Payment Method</span>
+                <span>${ShopEaseUI.escapeHtml(order.paymentMethod || paymentMethod)}</span>
+              </div>
+              <div class="summary-total">
+                <span>Total Amount</span>
+                <span>${ShopEaseUI.formatINR(order.totalAmount || currentCart.totalPrice)}</span>
+              </div>
+              <div class="hero-actions">
+                <a href="orders.html" class="btn">View order history</a>
+                <a href="products.html" class="btn btn-secondary">Continue shopping</a>
+              </div>
+            </div>
+          `;
+        } catch (err) {
+          feedback.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(
+            err.message || "Unable to place order."
+          )}</div>`;
+          placeOrderBtn.disabled = false;
+          placeOrderBtn.textContent = "Place order";
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        await ShopEaseUI.initShell();
+        try {
+          currentCart = await ShopEaseAPI.getCart();
+          renderSummary();
+        } catch (err) {
+          itemsList.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

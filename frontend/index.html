@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEase - Storefront</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-name">ShopEase</span>
+        <span class="brand-sub">Online Storefront</span>
+      </a>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="products.html" class="nav-link">Products</a>
+        <a href="cart.html" class="nav-link">
+          Cart <span class="cart-count-pill" id="headerCartCount">0</span>
+        </a>
+        <a href="orders.html" class="nav-link">Orders</a>
+        <a href="login.html" class="nav-link" id="navAuthLink">Sign in</a>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot local"></span>Checking
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Everyday essentials, direct to your door</h1>
+        <p>
+          Browse electronics, apparel, footwear, and accessories with live inventory tracking,
+          persistent cart management, and straightforward checkout.
+        </p>
+        <div class="hero-actions">
+          <a href="products.html" class="btn">Browse catalog</a>
+          <a href="../php/index.php" class="btn btn-secondary">PHP services portal</a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <h2 class="card-title">Categories</h2>
+        <a href="products.html" class="text-link">View all</a>
+      </div>
+
+      <div class="category-grid">
+        <a href="products.html?category=Electronics" class="category-card">
+          <h3>Electronics</h3>
+          <p>Headphones, wearables, keyboards, and mice</p>
+        </a>
+        <a href="products.html?category=Fashion" class="category-card">
+          <h3>Fashion</h3>
+          <p>Cotton tees, jackets, and everyday chinos</p>
+        </a>
+        <a href="products.html?category=Accessories" class="category-card">
+          <h3>Accessories</h3>
+          <p>Wallets, sunglasses, and laptop packs</p>
+        </a>
+        <a href="products.html?category=Footwear" class="category-card">
+          <h3>Footwear</h3>
+          <p>Running shoes and casual sneakers</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Featured Products</h2>
+        <a href="products.html" class="text-link">All products</a>
+      </div>
+      <div class="product-grid" id="featuredGrid">
+        <p class="muted-text">Loading products...</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>ShopEase E-Commerce Platform</span>
+      <div class="footer-links">
+        <a href="products.html">Catalog</a>
+        <a href="cart.html">Cart</a>
+        <a href="orders.html">Orders</a>
+        <a href="../php/index.php">PHP Portal</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await ShopEaseUI.initShell();
+      const grid = document.getElementById("featuredGrid");
+
+      try {
+        const products = await ShopEaseAPI.getProducts();
+        const featured = products.slice(0, 4);
+
+        if (featured.length === 0) {
+          grid.innerHTML = '<div class="empty-state"><h3>No products available</h3></div>';
+          return;
+        }
+
+        grid.innerHTML = featured
+          .map((p) => ShopEaseUI.renderProductCard(p, { showDetailsButton: false }))
+          .join("");
+
+        grid.addEventListener("click", async (event) => {
+          const btn = event.target.closest('button[data-action="add"]');
+          if (!btn) return;
+          await ShopEaseUI.handleAddToCart(btn.dataset.id, 1);
+        });
+      } catch (err) {
+        grid.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

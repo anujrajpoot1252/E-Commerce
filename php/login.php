@@ -25,7 +25,7 @@ $flash = get_flash_message();
     </div>
     <div class="portal-nav">
       <a href="index.php">Portal Home</a>
-      <a href="../index.html">Store</a>
+      <a href="../frontend/index.html">Store</a>
     </div>
   </header>
 

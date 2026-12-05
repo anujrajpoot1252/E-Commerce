@@ -1,12 +1,28 @@
 const Product = require('../models/Product');
 
-// 1. Get all products (with optional search)
+// 1. Get all products (with optional search, category, and sort)
 const getProducts = async (req, res) => {
   try {
-    const search = req.query.search || '';
-    const products = await Product.find({
-      name: { $regex: search, $options: 'i' }
-    });
+    const search = (req.query.search || '').trim();
+    const category = (req.query.category || '').trim();
+    const sortParam = req.query.sort || '';
+
+    const query = {};
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } }
+      ];
+    }
+    if (category && category.toLowerCase() !== 'all') {
+      query.category = { $regex: `^${category}$`, $options: 'i' };
+    }
+
+    let sortOption = { createdAt: -1 };
+    if (sortParam === 'price_asc') sortOption = { price: 1 };
+    else if (sortParam === 'price_desc') sortOption = { price: -1 };
+
+    const products = await Product.find(query).sort(sortOption);
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });
