@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart - ShopEase</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-name">ShopEase</span>
+        <span class="brand-sub">Shopping Cart</span>
+      </a>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="products.html" class="nav-link">Products</a>
+        <a href="cart.html" class="nav-link active">
+          Cart <span class="cart-count-pill" id="headerCartCount">0</span>
+        </a>
+        <a href="orders.html" class="nav-link">Orders</a>
+        <a href="login.html" class="nav-link" id="navAuthLink">Sign in</a>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot local"></span>Checking
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="split-layout">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Cart Items</h2>
+          <button type="button" class="btn-danger btn-sm" id="clearCartBtn">Clear cart</button>
+        </div>
+
+        <div id="cartItemsContainer">
+          <p class="muted-text">Loading cart...</p>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="card-header">
+          <h2 class="card-title">Order Summary</h2>
+        </div>
+
+        <div class="summary-row">
+          <span>Items</span>
+          <span id="summaryItemCount">0</span>
+        </div>
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="summarySubtotal">₹0</span>
+        </div>
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span>Free</span>
+        </div>
+
+        <div class="summary-total">
+          <span>Total</span>
+          <span id="summaryTotal">₹0</span>
+        </div>
+
+        <div class="stack-sm">
+          <a href="checkout.html" id="proceedCheckoutBtn" class="btn btn-block">Proceed to checkout</a>
+          <a href="products.html" class="btn btn-secondary btn-block">Continue shopping</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>ShopEase E-Commerce Platform</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="products.html">Catalog</a>
+        <a href="orders.html">Orders</a>
+        <a href="../php/index.php">PHP Portal</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/cart.js"></script>
+</body>
+</html>

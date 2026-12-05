@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account - ShopEase</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-name">ShopEase</span>
+        <span class="brand-sub">Create Account</span>
+      </a>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="products.html" class="nav-link">Products</a>
+        <a href="cart.html" class="nav-link">
+          Cart <span class="cart-count-pill" id="headerCartCount">0</span>
+        </a>
+        <a href="orders.html" class="nav-link">Orders</a>
+        <a href="login.html" class="nav-link" id="navAuthLink">Sign in</a>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot local"></span>Checking
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="auth-container">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Create Account</h2>
+        </div>
+
+        <div id="signupAlert"></div>
+
+        <form id="signupForm">
+          <div class="form-group">
+            <label class="form-label" for="name">Full name</label>
+            <input type="text" id="name" class="form-input" required placeholder="John Doe">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email address</label>
+            <input type="email" id="email" class="form-input" required autocomplete="email" placeholder="name@example.com">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input type="password" id="password" class="form-input" required minlength="6" placeholder="At least 6 characters">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="confirmPassword">Confirm password</label>
+            <input type="password" id="confirmPassword" class="form-input" required minlength="6" placeholder="Repeat password">
+          </div>
+
+          <button type="submit" id="signupSubmitBtn" class="btn-block">Create account</button>
+        </form>
+
+        <div class="auth-footer">
+          Already have an account? <a href="login.html">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      await ShopEaseUI.initShell();
+
+      const form = document.getElementById("signupForm");
+      const alertBox = document.getElementById("signupAlert");
+      const submitBtn = document.getElementById("signupSubmitBtn");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        alertBox.innerHTML = "";
+
+        const name = document.getElementById("name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
+
+        if (password !== confirmPassword) {
+          alertBox.innerHTML = '<div class="alert alert-error">Passwords do not match.</div>';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Creating account...";
+
+        try {
+          const res = await ShopEaseAPI.signup(name, email, password);
+          alertBox.innerHTML = `<div class="alert alert-success">${ShopEaseUI.escapeHtml(
+            res.message || "Account created. Please sign in."
+          )}</div>`;
+          setTimeout(() => {
+            window.location.href = "login.html";
+          }, 1000);
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(
+            err.message || "Account creation failed."
+          )}</div>`;
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Create account";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

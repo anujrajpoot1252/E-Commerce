@@ -24,7 +24,7 @@ $flash = get_flash_message();
     </div>
     <div class="portal-nav">
       <a href="index.php">Portal Home</a>
-      <a href="../index.html">Store</a>
+      <a href="../frontend/index.html">Store</a>
       <a href="logout.php" style="color: #b91c1c;">Sign out</a>
     </div>
   </header>
@@ -41,7 +41,7 @@ $flash = get_flash_message();
         <h2>Navigation</h2>
         <ul style="list-style: none;">
           <li style="margin-bottom: 12px;"><a href="account.php" style="color: #0f172a; font-weight: 600; text-decoration: none;">Account profile</a></li>
-          <li style="margin-bottom: 12px;"><a href="../index.html" style="color: #64748b; text-decoration: none;">Product catalog</a></li>
+          <li style="margin-bottom: 12px;"><a href="../frontend/products.html" style="color: #64748b; text-decoration: none;">Product catalog</a></li>
           <li style="margin-bottom: 12px;"><a href="logout.php" style="color: #b91c1c; text-decoration: none;">Sign out</a></li>
         </ul>
       </div>

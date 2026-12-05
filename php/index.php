@@ -54,7 +54,7 @@ $flash = get_flash_message();
         <h3>Storefront Demo</h3>
         <p>Browse products, manage shopping cart items, test inventory deduction, and simulate checkout orders.</p>
       </div>
-      <a href="../index.html" style="text-decoration: none;"><button style="width: 100%;">Open storefront</button></a>
+      <a href="../frontend/index.html" style="text-decoration: none;"><button style="width: 100%;">Open storefront</button></a>
     </div>
 
     <div class="feature-card">

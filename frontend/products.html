@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products - ShopEase</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-name">ShopEase</span>
+        <span class="brand-sub">Product Catalog</span>
+      </a>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="products.html" class="nav-link active">Products</a>
+        <a href="cart.html" class="nav-link">
+          Cart <span class="cart-count-pill" id="headerCartCount">0</span>
+        </a>
+        <a href="orders.html" class="nav-link">Orders</a>
+        <a href="login.html" class="nav-link" id="navAuthLink">Sign in</a>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot local"></span>Checking
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card card-compact">
+      <div class="toolbar">
+        <div class="search-box">
+          <input
+            type="search"
+            id="searchInput"
+            class="form-input"
+            placeholder="Search products by name or keyword..."
+            aria-label="Search products"
+          >
+        </div>
+
+        <div class="sort-box">
+          <select id="sortSelect" class="form-select" aria-label="Sort products">
+            <option value="">Sort: Default</option>
+            <option value="price_asc">Price: Low to high</option>
+            <option value="price_desc">Price: High to low</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-pills" id="categoryFilters" role="tablist" aria-label="Filter by category">
+        <button type="button" class="filter-pill active" data-category="all">All</button>
+        <button type="button" class="filter-pill" data-category="Electronics">Electronics</button>
+        <button type="button" class="filter-pill" data-category="Fashion">Fashion</button>
+        <button type="button" class="filter-pill" data-category="Accessories">Accessories</button>
+        <button type="button" class="filter-pill" data-category="Footwear">Footwear</button>
+      </div>
+    </div>
+
+    <div id="catalogMeta" class="catalog-meta"></div>
+
+    <div class="product-grid" id="productsGrid">
+      <p class="muted-text">Loading catalog...</p>
+    </div>
+  </main>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-backdrop" id="productModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="category-tag" id="modalCategory">Category</span>
+          <h2 class="modal-title" id="modalTitle">Product Name</h2>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" id="closeModalBtn">Close</button>
+      </div>
+
+      <img id="modalImage" class="product-thumb modal-image" src="" alt="">
+      <p id="modalDesc" class="modal-desc"></p>
+
+      <div class="summary-row summary-divider">
+        <span>Price</span>
+        <strong id="modalPrice" class="modal-price">₹0</strong>
+      </div>
+      <div class="summary-row">
+        <span>Availability</span>
+        <span id="modalStock">In stock</span>
+      </div>
+
+      <div class="modal-actions">
+        <div class="qty-input-box">
+          <input type="number" id="modalQty" class="form-input" min="1" value="1" aria-label="Quantity">
+        </div>
+        <button type="button" id="modalAddBtn" class="btn-block">Add to cart</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>ShopEase E-Commerce Platform</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="cart.html">Cart</a>
+        <a href="orders.html">Orders</a>
+        <a href="../php/index.php">PHP Portal</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      const grid = document.getElementById("productsGrid");
+      const searchInput = document.getElementById("searchInput");
+      const sortSelect = document.getElementById("sortSelect");
+      const categoryContainer = document.getElementById("categoryFilters");
+      const catalogMeta = document.getElementById("catalogMeta");
+
+      const modal = document.getElementById("productModal");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      const modalCategory = document.getElementById("modalCategory");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalImage = document.getElementById("modalImage");
+      const modalDesc = document.getElementById("modalDesc");
+      const modalPrice = document.getElementById("modalPrice");
+      const modalStock = document.getElementById("modalStock");
+      const modalQty = document.getElementById("modalQty");
+      const modalAddBtn = document.getElementById("modalAddBtn");
+
+      let activeCategory = "all";
+      let cachedProducts = [];
+      let selectedProduct = null;
+      let searchTimer = null;
+
+      function setActiveCategoryPill(category) {
+        activeCategory = category;
+        categoryContainer.querySelectorAll(".filter-pill").forEach((pill) => {
+          const match = pill.dataset.category.toLowerCase() === category.toLowerCase();
+          pill.classList.toggle("active", match);
+        });
+      }
+
+      async function loadProducts() {
+        try {
+          const products = await ShopEaseAPI.getProducts({
+            search: searchInput.value,
+            category: activeCategory,
+            sort: sortSelect.value,
+          });
+          cachedProducts = products;
+          catalogMeta.textContent = `${products.length} ${products.length === 1 ? "product" : "products"} found`;
+
+          if (products.length === 0) {
+            grid.innerHTML = `
+              <div class="card empty-state empty-state-full">
+                <h3>No matching products</h3>
+                <p>Try clearing your search term or selecting a different category.</p>
+                <button type="button" class="btn-secondary" id="resetFiltersBtn">Reset filters</button>
+              </div>
+            `;
+            const resetBtn = document.getElementById("resetFiltersBtn");
+            if (resetBtn) {
+              resetBtn.addEventListener("click", () => {
+                searchInput.value = "";
+                sortSelect.value = "";
+                setActiveCategoryPill("all");
+                loadProducts();
+              });
+            }
+            return;
+          }
+
+          grid.innerHTML = products.map((p) => ShopEaseUI.renderProductCard(p)).join("");
+        } catch (err) {
+          grid.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      function openModal(product) {
+        selectedProduct = product;
+        modalCategory.textContent = product.category || "General";
+        modalTitle.textContent = product.name;
+        modalImage.src = ShopEaseUI.getCategoryImage(product);
+        modalImage.alt = product.name;
+        modalDesc.textContent = product.description || "";
+        modalPrice.textContent = ShopEaseUI.formatINR(product.price);
+        const stock = Number(product.stock || 0);
+        modalStock.textContent = stock > 0 ? `${stock} in stock` : "Out of stock";
+        modalQty.value = "1";
+        modalQty.max = String(Math.max(stock, 1));
+        modalQty.disabled = stock <= 0;
+        modalAddBtn.disabled = stock <= 0;
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        selectedProduct = null;
+      }
+
+      grid.addEventListener("click", async (event) => {
+        const btn = event.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === "add") {
+          await ShopEaseUI.handleAddToCart(id, 1);
+        } else if (btn.dataset.action === "details") {
+          const product = cachedProducts.find((p) => p._id === id);
+          if (product) openModal(product);
+        }
+      });
+
+      categoryContainer.addEventListener("click", (event) => {
+        const pill = event.target.closest(".filter-pill");
+        if (!pill) return;
+        setActiveCategoryPill(pill.dataset.category);
+        loadProducts();
+      });
+
+      searchInput.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadProducts, 200);
+      });
+
+      sortSelect.addEventListener("change", loadProducts);
+
+      closeModalBtn.addEventListener("click", closeModal);
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal();
+      });
+
+      modalAddBtn.addEventListener("click", async () => {
+        if (!selectedProduct) return;
+        const qty = Math.max(1, Number(modalQty.value || 1));
+        const ok = await ShopEaseUI.handleAddToCart(selectedProduct._id, qty);
+        if (ok) closeModal();
+      });
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        await ShopEaseUI.initShell();
+        const urlCategory = new URLSearchParams(window.location.search).get("category");
+        if (urlCategory) {
+          setActiveCategoryPill(urlCategory);
+        }
+        await loadProducts();
+      });
+    })();
+  </script>
+</body>
+</html>
