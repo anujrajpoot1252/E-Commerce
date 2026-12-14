@@ -1,1 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEase | Admin Dashboard</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <form id="adminLogin" class="login-card">
+      <div class="brand-mark">S</div>
+      <p class="eyebrow">SHOPEASE CONTROL PANEL</p>
+      <h1>Admin sign in</h1>
+      <p class="muted">Use your administrator account to continue.</p>
+      <label>Email<input id="email" type="email" required autocomplete="username" placeholder="admin@example.com"></label>
+      <label>Password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
+      <button class="primary-btn" type="submit">Sign in</button>
+      <p id="loginError" class="message error" role="alert"></p>
+      <a href="login.html" class="back-link">← Back to store login</a>
+    </form>
+  </div>
+
+  <div id="dashboardView" class="app hidden">
+    <aside class="sidebar">
+      <a class="brand" href="admin.html"><span class="brand-mark small">S</span><span>ShopEase<small>ADMIN PANEL</small></span></a>
+      <p class="side-label">WORKSPACE</p>
+      <button class="side-link active" data-page="overview">▦ <span>Overview</span></button>
+      <button class="side-link" data-page="products">□ <span>Products</span></button>
+      <button class="side-link" data-page="orders">▤ <span>Orders</span></button>
+      <div class="side-bottom">
+        <div class="admin-chip"><span class="avatar">A</span><span id="adminName">Administrator<small>Admin</small></span></div>
+        <button id="logoutBtn" class="logout-btn">↪ Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow">SHOP MANAGEMENT</p><h1 id="pageTitle">Overview</h1></div><a href="index.html" class="store-link">View store ↗</a></header>
+      <div id="notice" class="notice" role="status"></div>
+
+      <section id="overviewPage" class="page">
+        <div class="welcome"><div><p class="eyebrow">YOUR STORE AT A GLANCE</p><h2>Welcome back </h2><p>Here’s what’s happening with your store today.</p></div><button class="primary-btn" id="quickAdd">＋ Add product</button></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-icon purple">□</span><p>Total products</p><strong id="statProducts">—</strong><small>Products in catalogue</small></article>
+          <article class="stat-card"><span class="stat-icon blue">▤</span><p>Total orders</p><strong id="statOrders">—</strong><small>All-time orders</small></article>
+          <article class="stat-card"><span class="stat-icon green">₹</span><p>Revenue</p><strong id="statRevenue">—</strong><small>Excludes cancelled orders</small></article>
+          <article class="stat-card"><span class="stat-icon orange">♙</span><p>Customers</p><strong id="statUsers">—</strong><small>Registered customers</small></article>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Recent orders</h3><p>Latest activity from your customers</p></div><button class="text-btn" data-goto="orders">View all orders →</button></div><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th></tr></thead><tbody id="recentOrders"></tbody></table></div></div>
+      </section>
+
+      <section id="productsPage" class="page hidden">
+        <div class="section-toolbar"><div><h2>Products</h2><p>Manage your store catalogue and stock.</p></div><button class="primary-btn" id="addProductBtn">＋ Add product</button></div>
+        <div class="panel"><div class="table-tools"><input id="productSearch" type="search" placeholder="Search products..."><span id="productCount" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CATEGORY</th><th>PRICE</th><th>STOCK</th><th>ACTIONS</th></tr></thead><tbody id="productsTable"></tbody></table></div></div>
+      </section>
+
+      <section id="ordersPage" class="page hidden">
+        <div class="section-toolbar"><div><h2>Orders</h2><p>Track customer purchases and update fulfilment status.</p></div></div>
+        <div class="panel"><div class="table-tools"><input id="orderSearch" type="search" placeholder="Search order or customer..."><select id="orderFilter"><option value="">All statuses</option><option>Placed</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEMS</th><th>DATE</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="productDialog" class="modal">
+    <form id="productForm">
+      <div class="modal-head"><div><p class="eyebrow">CATALOGUE</p><h2 id="modalTitle">Add product</h2></div><button type="button" class="close-btn" id="closeModal">×</button></div>
+      <input type="hidden" id="productId">
+      <label>Product name<input id="productName" required maxlength="120"></label>
+      <label>Description<textarea id="productDescription" required rows="3"></textarea></label>
+      <div class="form-grid"><label>Price (₹)<input id="productPrice" type="number" min="0" step="0.01" required></label><label>Stock<input id="productStock" type="number" min="0" step="1" required></label></div>
+      <label>Category<input id="productCategory" required placeholder="e.g. Electronics"></label>
+      <label>Image path or URL<input id="productImage" placeholder="images/product.jpg"></label>
+      <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal">Cancel</button><button class="primary-btn" type="submit">Save product</button></div>
+      <p id="productFormError" class="message error"></p>
+    </form>
+  </dialog>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
 
