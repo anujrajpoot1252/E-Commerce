@@ -5,7 +5,12 @@
  */
 
 (function (global) {
-  const API_BASE = "http://localhost:5000/api";
+  const hostname =
+    global.location && global.location.hostname ? global.location.hostname : "localhost";
+  const isHttpsPublic =
+    global.location && global.location.protocol === "https:" && hostname !== "localhost";
+  const API_ORIGIN = global.SHOPEASE_API_ORIGIN || (isHttpsPublic ? "" : `http://${hostname}:5000`);
+  const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : "";
   const TOKEN_KEY = "shopease_token";
   const USER_KEY = "shopease_user";
   const LOCAL_PRODUCTS_KEY = "shopease_local_products";
@@ -224,6 +229,9 @@
     },
 
     async request(path, options = {}) {
+      if (!API_BASE) {
+        throw new Error("Backend API offline in public preview");
+      }
       const headers = {
         "Content-Type": "application/json",
         ...(options.headers || {}),
@@ -248,8 +256,12 @@
     },
 
     async checkConnection() {
+      if (!API_ORIGIN) {
+        this.mode = "local";
+        return this.mode;
+      }
       try {
-        const res = await fetch("http://localhost:5000/", { method: "GET" });
+        const res = await fetch(`${API_ORIGIN}/`, { method: "GET" });
         this.mode = res.ok ? "live" : "local";
       } catch {
         this.mode = "local";
@@ -546,6 +558,188 @@
           user: { id: "local-user-1", name, email, role: "customer" },
         };
       }
+    },
+
+    async getAdminStats() {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request("/admin/stats");
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const products = ensureLocalProducts();
+      const orders = readJSON(LOCAL_ORDERS_KEY, []);
+      const totalRevenue = orders
+        .filter((o) => o.status !== "Cancelled")
+        .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+      return {
+        totalProducts: products.length,
+        totalOrders: orders.length,
+        totalRevenue,
+        totalCustomers: 1,
+      };
+    },
+
+    async getAllOrders({ status = "", search = "" } = {}) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        const params = new URLSearchParams();
+        if (status) params.set("status", status);
+        if (search.trim()) params.set("search", search.trim());
+        const query = params.toString() ? `?${params.toString()}` : "";
+        try {
+          return await this.request(`/admin/orders${query}`);
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      let orders = readJSON(LOCAL_ORDERS_KEY, []);
+      if (status) {
+        orders = orders.filter((o) => o.status === status);
+      }
+      const term = search.trim().toLowerCase();
+      if (term) {
+        orders = orders.filter((o) => {
+          const id = String(o._id || "").toLowerCase();
+          const name = String(o.userId?.name || "Demo Customer").toLowerCase();
+          const email = String(o.userId?.email || "").toLowerCase();
+          return id.includes(term) || name.includes(term) || email.includes(term);
+        });
+      }
+      return orders;
+    },
+
+    async updateOrderStatus(orderId, status) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
+            method: "PUT",
+            body: JSON.stringify({ status }),
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const orders = readJSON(LOCAL_ORDERS_KEY, []);
+      const order = orders.find((o) => o._id === orderId);
+      if (!order) throw new Error("Order not found");
+
+      const prevStatus = order.status;
+      if (prevStatus !== "Cancelled" && status === "Cancelled") {
+        const products = ensureLocalProducts();
+        for (const item of order.items || []) {
+          const prod = products.find((p) => p._id === item.productId);
+          if (prod) prod.stock += Number(item.quantity || 0);
+        }
+        writeJSON(LOCAL_PRODUCTS_KEY, products);
+      } else if (prevStatus === "Cancelled" && status !== "Cancelled") {
+        const products = ensureLocalProducts();
+        for (const item of order.items || []) {
+          const prod = products.find((p) => p._id === item.productId);
+          if (!prod || prod.stock < Number(item.quantity || 0)) {
+            throw new Error(`Insufficient stock to reactivate order for: ${item.name}`);
+          }
+        }
+        for (const item of order.items || []) {
+          const prod = products.find((p) => p._id === item.productId);
+          prod.stock -= Number(item.quantity || 0);
+        }
+        writeJSON(LOCAL_PRODUCTS_KEY, products);
+      }
+
+      order.status = status;
+      writeJSON(LOCAL_ORDERS_KEY, orders);
+      return { message: `Order status updated to ${status}`, order };
+    },
+
+    async createProduct(productData) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request("/products", {
+            method: "POST",
+            body: JSON.stringify(productData),
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const products = ensureLocalProducts();
+      const newProduct = {
+        _id: `prod-${Date.now()}`,
+        name: productData.name,
+        description: productData.description,
+        price: Number(productData.price),
+        category: productData.category,
+        stock: Number(productData.stock || 0),
+        image: productData.image || "",
+      };
+      products.unshift(newProduct);
+      writeJSON(LOCAL_PRODUCTS_KEY, products);
+      return { message: "Product added successfully", product: newProduct };
+    },
+
+    async updateProduct(id, productData) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request(`/products/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            body: JSON.stringify(productData),
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const products = ensureLocalProducts();
+      const idx = products.findIndex((p) => p._id === id);
+      if (idx === -1) throw new Error("Product not found");
+
+      products[idx] = {
+        ...products[idx],
+        name: productData.name,
+        description: productData.description,
+        price: Number(productData.price),
+        category: productData.category,
+        stock: Number(productData.stock || 0),
+        image: productData.image || "",
+      };
+      writeJSON(LOCAL_PRODUCTS_KEY, products);
+      return { message: "Product updated successfully", product: products[idx] };
+    },
+
+    async deleteProduct(id) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request(`/products/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const products = ensureLocalProducts();
+      const next = products.filter((p) => p._id !== id);
+      if (next.length === products.length) throw new Error("Product not found");
+      writeJSON(LOCAL_PRODUCTS_KEY, next);
+      return { message: "Product deleted successfully" };
     },
 
     logout() {

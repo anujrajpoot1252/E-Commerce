@@ -9,68 +9,236 @@
 <body>
   <div id="loginView" class="login-wrap">
     <form id="adminLogin" class="login-card">
-      <div class="brand-mark">S</div>
-      <p class="eyebrow">SHOPEASE CONTROL PANEL</p>
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <p class="eyebrow">ShopEase Control Panel</p>
       <h1>Admin sign in</h1>
-      <p class="muted">Use your administrator account to continue.</p>
-      <label>Email<input id="email" type="email" required autocomplete="username" placeholder="admin@example.com"></label>
+      <p class="muted">Sign in with a ShopEase administrator account</p>
+      <label>Email<input id="email" type="email" required autocomplete="username" placeholder="admin@shopease.com"></label>
       <label>Password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
       <button class="primary-btn" type="submit">Sign in</button>
       <p id="loginError" class="message error" role="alert"></p>
-      <a href="login.html" class="back-link">← Back to store login</a>
+      <a href="login.html" class="back-link">Back to store login</a>
     </form>
   </div>
 
   <div id="dashboardView" class="app hidden">
     <aside class="sidebar">
-      <a class="brand" href="admin.html"><span class="brand-mark small">S</span><span>ShopEase<small>ADMIN PANEL</small></span></a>
-      <p class="side-label">WORKSPACE</p>
-      <button class="side-link active" data-page="overview">▦ <span>Overview</span></button>
-      <button class="side-link" data-page="products">□ <span>Products</span></button>
-      <button class="side-link" data-page="orders">▤ <span>Orders</span></button>
+      <a class="brand" href="admin.html">
+        <span class="brand-mark small" aria-hidden="true">S</span>
+        <span>ShopEase<small>Admin panel</small></span>
+      </a>
+      <p class="side-label">Workspace</p>
+      <button class="side-link active" data-page="overview">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </span>
+        <span>Overview</span>
+      </button>
+      <button class="side-link" data-page="products">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </span>
+        <span>Products</span>
+      </button>
+      <button class="side-link" data-page="orders">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+        </span>
+        <span>Orders</span>
+      </button>
       <div class="side-bottom">
-        <div class="admin-chip"><span class="avatar">A</span><span id="adminName">Administrator<small>Admin</small></span></div>
-        <button id="logoutBtn" class="logout-btn">↪ Sign out</button>
+        <div class="admin-chip">
+          <span class="avatar" aria-hidden="true">A</span>
+          <span id="adminName">Administrator<small>Admin</small></span>
+        </div>
+        <button id="logoutBtn" class="logout-btn">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </span>
+          <span>Sign out</span>
+        </button>
       </div>
     </aside>
 
     <main class="main">
-      <header class="topbar"><div><p class="eyebrow">SHOP MANAGEMENT</p><h1 id="pageTitle">Overview</h1></div><a href="index.html" class="store-link">View store ↗</a></header>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Shop management</p>
+          <h1 id="pageTitle">Overview</h1>
+        </div>
+        <a href="index.html" class="store-link">View store</a>
+      </header>
       <div id="notice" class="notice" role="status"></div>
 
       <section id="overviewPage" class="page">
-        <div class="welcome"><div><p class="eyebrow">YOUR STORE AT A GLANCE</p><h2>Welcome back </h2><p>Here’s what’s happening with your store today.</p></div><button class="primary-btn" id="quickAdd">＋ Add product</button></div>
-        <div class="stats-grid">
-          <article class="stat-card"><span class="stat-icon purple">□</span><p>Total products</p><strong id="statProducts">—</strong><small>Products in catalogue</small></article>
-          <article class="stat-card"><span class="stat-icon blue">▤</span><p>Total orders</p><strong id="statOrders">—</strong><small>All-time orders</small></article>
-          <article class="stat-card"><span class="stat-icon green">₹</span><p>Revenue</p><strong id="statRevenue">—</strong><small>Excludes cancelled orders</small></article>
-          <article class="stat-card"><span class="stat-icon orange">♙</span><p>Customers</p><strong id="statUsers">—</strong><small>Registered customers</small></article>
+        <div class="welcome">
+          <div>
+            <p class="eyebrow">Store summary</p>
+            <h2>Catalogue and fulfilment</h2>
+            <p>Live inventory counts, customer orders, and net revenue</p>
+          </div>
+          <button class="primary-btn" id="quickAdd">Add product</button>
         </div>
-        <div class="panel"><div class="panel-head"><div><h3>Recent orders</h3><p>Latest activity from your customers</p></div><button class="text-btn" data-goto="orders">View all orders →</button></div><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th></tr></thead><tbody id="recentOrders"></tbody></table></div></div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Total products</p>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              </span>
+            </div>
+            <strong id="statProducts">—</strong>
+            <small>Products in catalogue</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Total orders</p>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+              </span>
+            </div>
+            <strong id="statOrders">—</strong>
+            <small>All-time orders</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Revenue</p>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>
+              </span>
+            </div>
+            <strong id="statRevenue">—</strong>
+            <small>Excludes cancelled orders</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Customers</p>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+            </div>
+            <strong id="statUsers">—</strong>
+            <small>Registered customers</small>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Recent orders</h3>
+              <p>Latest customer purchases</p>
+            </div>
+            <button class="text-btn" data-goto="orders">View all orders</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentOrders"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section id="productsPage" class="page hidden">
-        <div class="section-toolbar"><div><h2>Products</h2><p>Manage your store catalogue and stock.</p></div><button class="primary-btn" id="addProductBtn">＋ Add product</button></div>
-        <div class="panel"><div class="table-tools"><input id="productSearch" type="search" placeholder="Search products..."><span id="productCount" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CATEGORY</th><th>PRICE</th><th>STOCK</th><th>ACTIONS</th></tr></thead><tbody id="productsTable"></tbody></table></div></div>
+        <div class="section-toolbar">
+          <div>
+            <h2>Products</h2>
+            <p>Manage catalogue items, pricing, and stock levels</p>
+          </div>
+          <button class="primary-btn" id="addProductBtn">Add product</button>
+        </div>
+        <div class="panel">
+          <div class="table-tools">
+            <input id="productSearch" type="search" placeholder="Search products">
+            <span id="productCount" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTable"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section id="ordersPage" class="page hidden">
-        <div class="section-toolbar"><div><h2>Orders</h2><p>Track customer purchases and update fulfilment status.</p></div></div>
-        <div class="panel"><div class="table-tools"><input id="orderSearch" type="search" placeholder="Search order or customer..."><select id="orderFilter"><option value="">All statuses</option><option>Placed</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEMS</th><th>DATE</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div>
+        <div class="section-toolbar">
+          <div>
+            <h2>Orders</h2>
+            <p>Review customer orders and update fulfilment status</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-tools">
+            <input id="orderSearch" type="search" placeholder="Search orders or customers">
+            <select id="orderFilter">
+              <option value="">All statuses</option>
+              <option>Placed</option>
+              <option>Processing</option>
+              <option>Shipped</option>
+              <option>Delivered</option>
+              <option>Cancelled</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Items</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTable"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
   <dialog id="productDialog" class="modal">
     <form id="productForm">
-      <div class="modal-head"><div><p class="eyebrow">CATALOGUE</p><h2 id="modalTitle">Add product</h2></div><button type="button" class="close-btn" id="closeModal">×</button></div>
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Catalogue</p>
+          <h2 id="modalTitle">Add product</h2>
+        </div>
+        <button type="button" class="close-btn" id="closeModal" aria-label="Close modal">×</button>
+      </div>
       <input type="hidden" id="productId">
       <label>Product name<input id="productName" required maxlength="120"></label>
       <label>Description<textarea id="productDescription" required rows="3"></textarea></label>
-      <div class="form-grid"><label>Price (₹)<input id="productPrice" type="number" min="0" step="0.01" required></label><label>Stock<input id="productStock" type="number" min="0" step="1" required></label></div>
-      <label>Category<input id="productCategory" required placeholder="e.g. Electronics"></label>
-      <label>Image path or URL<input id="productImage" placeholder="images/product.jpg"></label>
-      <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal">Cancel</button><button class="primary-btn" type="submit">Save product</button></div>
+      <div class="form-grid">
+        <label>Price (₹)<input id="productPrice" type="number" min="0" step="0.01" required></label>
+        <label>Stock<input id="productStock" type="number" min="0" step="1" required></label>
+      </div>
+      <label>Category<input id="productCategory" required placeholder="Electronics"></label>
+      <label>Image path or URL<input id="productImage" placeholder="images/cat-electronics.svg"></label>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" id="cancelModal">Cancel</button>
+        <button class="primary-btn" type="submit">Save product</button>
+      </div>
       <p id="productFormError" class="message error"></p>
     </form>
   </dialog>
@@ -78,4 +246,3 @@
   <script src="js/admin.js"></script>
 </body>
 </html>
-

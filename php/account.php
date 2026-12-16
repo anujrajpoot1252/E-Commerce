@@ -42,6 +42,9 @@ $flash = get_flash_message();
         <ul style="list-style: none;">
           <li style="margin-bottom: 12px;"><a href="account.php" style="color: #0f172a; font-weight: 600; text-decoration: none;">Account profile</a></li>
           <li style="margin-bottom: 12px;"><a href="../frontend/products.html" style="color: #64748b; text-decoration: none;">Product catalog</a></li>
+          <?php if (($user['role'] ?? '') === 'admin'): ?>
+            <li style="margin-bottom: 12px;"><a href="../frontend/admin.html" style="color: #0f172a; font-weight: 600; text-decoration: none;">Admin dashboard</a></li>
+          <?php endif; ?>
           <li style="margin-bottom: 12px;"><a href="logout.php" style="color: #b91c1c; text-decoration: none;">Sign out</a></li>
         </ul>
       </div>
