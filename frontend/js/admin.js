@@ -359,9 +359,9 @@
         <div class="order-meta-card">
           <h4>Status and payment</h4>
           <p>${renderStatusBadge(order.status)}</p>
-          <p class="muted" style="margin-top: 6px;">${escapeHtml(order.paymentMethod || "COD")} · ${escapeHtml(formatDate(order.createdAt))}</p>
+          <p class="muted order-meta-sub">${escapeHtml(order.paymentMethod || "COD")} · ${escapeHtml(formatDate(order.createdAt))}</p>
         </div>
-        <div class="order-meta-card" style="grid-column: 1 / -1;">
+        <div class="order-meta-card full">
           <h4>Shipping address</h4>
           <p>${escapeHtml(addressLine)}</p>
           ${addr.phone ? `<p class="muted">Phone: ${escapeHtml(addr.phone)}</p>` : ""}
