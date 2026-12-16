@@ -887,6 +887,14 @@ dialog.modal.modal-wide {
   color: var(--ink-primary);
 }
 
+.order-meta-card.full {
+  grid-column: 1 / -1;
+}
+
+.order-meta-sub {
+  margin-top: 4px;
+}
+
 .order-items-wrap {
   border: 1px solid var(--border-color);
   border-radius: 8px;

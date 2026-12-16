@@ -251,11 +251,9 @@ a {
 }
 
 .card-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* Hero Banner */
