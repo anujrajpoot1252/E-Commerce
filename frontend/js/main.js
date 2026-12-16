@@ -69,9 +69,23 @@
       const authLink = document.getElementById("navAuthLink");
       if (!authLink) return;
       const user = ShopEaseAPI.getUser();
+      const isStaticHost = /\.(github\.io|vercel\.app|netlify\.app|pages\.dev)$/i.test(
+        window.location.hostname
+      );
       if (user) {
-        authLink.textContent = user.name ? `Account (${user.name.split(" ")[0]})` : "Account";
-        authLink.href = "../php/account.php";
+        const firstName = user.name ? user.name.split(" ")[0] : "Account";
+        if (isStaticHost) {
+          authLink.textContent = `${firstName} (Sign out)`;
+          authLink.href = "#";
+          authLink.onclick = (e) => {
+            e.preventDefault();
+            ShopEaseAPI.logout();
+            window.location.href = "login.html";
+          };
+        } else {
+          authLink.textContent = user.name ? `Account (${firstName})` : "Account";
+          authLink.href = "../php/account.php";
+        }
       } else {
         authLink.textContent = "Sign in";
         authLink.href = "login.html";

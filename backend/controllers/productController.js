@@ -47,13 +47,22 @@ const addProduct = async (req, res) => {
   try {
     const { name, description, price, category, stock, image } = req.body;
 
+    if (!name || !description || !category || price === undefined || Number(price) < 0) {
+      return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
+    }
+
+    const parsedStock = stock === undefined ? 0 : Number(stock);
+    if (Number.isNaN(parsedStock) || parsedStock < 0) {
+      return res.status(400).json({ message: 'Stock must be a non-negative number' });
+    }
+
     const newProduct = new Product({
-      name,
-      description,
-      price,
-      category,
-      stock,
-      image
+      name: String(name).trim(),
+      description: String(description).trim(),
+      price: Number(price),
+      category: String(category).trim(),
+      stock: parsedStock,
+      image: image ? String(image).trim() : ''
     });
 
     await newProduct.save();
@@ -63,10 +72,50 @@ const addProduct = async (req, res) => {
   }
 };
 
-// 4. Delete product
+// 4. Update product
+const updateProduct = async (req, res) => {
+  try {
+    const { name, description, price, category, stock, image } = req.body;
+
+    if (!name || !description || !category || price === undefined || Number(price) < 0) {
+      return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
+    }
+
+    const parsedStock = stock === undefined ? 0 : Number(stock);
+    if (Number.isNaN(parsedStock) || parsedStock < 0) {
+      return res.status(400).json({ message: 'Stock must be a non-negative number' });
+    }
+
+    const updated = await Product.findByIdAndUpdate(
+      req.params.id,
+      {
+        name: String(name).trim(),
+        description: String(description).trim(),
+        price: Number(price),
+        category: String(category).trim(),
+        stock: parsedStock,
+        image: image ? String(image).trim() : ''
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    res.json({ message: 'Product updated successfully', product: updated });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// 5. Delete product
 const deleteProduct = async (req, res) => {
   try {
-    await Product.findByIdAndDelete(req.params.id);
+    const deleted = await Product.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
     res.json({ message: 'Product deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -77,5 +126,6 @@ module.exports = {
   getProducts,
   getProductById,
   addProduct,
+  updateProduct,
   deleteProduct
 };

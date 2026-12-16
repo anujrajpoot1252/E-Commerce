@@ -1,0 +1,500 @@
+/**
+ * ShopEase - Admin Dashboard Controller
+ * Connects to ShopEaseAPI (Node.js REST API with localStorage preview fallback).
+ */
+
+(function () {
+  const ORDER_STATUSES = ["Placed", "Processing", "Shipped", "Delivered", "Cancelled"];
+
+  const PAGE_TITLES = {
+    overview: "Overview",
+    products: "Products",
+    orders: "Orders",
+  };
+
+  const state = {
+    products: [],
+    orders: [],
+    stats: {
+      totalProducts: 0,
+      totalOrders: 0,
+      totalRevenue: 0,
+      totalCustomers: 0,
+    },
+    activePage: "overview",
+  };
+
+  const els = {};
+
+  function cacheElements() {
+    els.loginView = document.getElementById("loginView");
+    els.dashboardView = document.getElementById("dashboardView");
+    els.adminLogin = document.getElementById("adminLogin");
+    els.email = document.getElementById("email");
+    els.password = document.getElementById("password");
+    els.loginError = document.getElementById("loginError");
+    els.adminName = document.getElementById("adminName");
+    els.adminAvatar = document.querySelector(".admin-chip .avatar");
+    els.logoutBtn = document.getElementById("logoutBtn");
+    els.pageTitle = document.getElementById("pageTitle");
+    els.notice = document.getElementById("notice");
+    els.sideLinks = document.querySelectorAll(".side-link[data-page]");
+    els.pages = {
+      overview: document.getElementById("overviewPage"),
+      products: document.getElementById("productsPage"),
+      orders: document.getElementById("ordersPage"),
+    };
+    els.statProducts = document.getElementById("statProducts");
+    els.statOrders = document.getElementById("statOrders");
+    els.statRevenue = document.getElementById("statRevenue");
+    els.statUsers = document.getElementById("statUsers");
+    els.recentOrders = document.getElementById("recentOrders");
+    els.productsTable = document.getElementById("productsTable");
+    els.productSearch = document.getElementById("productSearch");
+    els.productCount = document.getElementById("productCount");
+    els.ordersTable = document.getElementById("ordersTable");
+    els.orderSearch = document.getElementById("orderSearch");
+    els.orderFilter = document.getElementById("orderFilter");
+    els.quickAdd = document.getElementById("quickAdd");
+    els.addProductBtn = document.getElementById("addProductBtn");
+    els.productDialog = document.getElementById("productDialog");
+    els.productForm = document.getElementById("productForm");
+    els.modalTitle = document.getElementById("modalTitle");
+    els.closeModal = document.getElementById("closeModal");
+    els.cancelModal = document.getElementById("cancelModal");
+    els.productId = document.getElementById("productId");
+    els.productName = document.getElementById("productName");
+    els.productDescription = document.getElementById("productDescription");
+    els.productPrice = document.getElementById("productPrice");
+    els.productStock = document.getElementById("productStock");
+    els.productCategory = document.getElementById("productCategory");
+    els.productImage = document.getElementById("productImage");
+    els.productFormError = document.getElementById("productFormError");
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatINR(amount) {
+    return "₹" + Number(amount || 0).toLocaleString("en-IN");
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return "—";
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  }
+
+  function shortOrderId(id) {
+    const str = String(id || "");
+    if (str.length <= 10) return str;
+    return "#" + str.slice(-6).toUpperCase();
+  }
+
+  function getCategoryFallbackImage(category) {
+    const cat = String(category || "").toLowerCase();
+    if (cat === "electronics") return "images/cat-electronics.svg";
+    if (cat === "fashion") return "images/cat-fashion.svg";
+    if (cat === "accessories") return "images/cat-accessories.svg";
+    if (cat === "footwear") return "images/cat-footwear.svg";
+    return "images/cat-electronics.svg";
+  }
+
+  let noticeTimer = null;
+  function showNotice(message, type = "success") {
+    if (!els.notice) return;
+    els.notice.textContent = message;
+    els.notice.className = `notice visible ${type}`;
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => {
+      els.notice.className = "notice";
+      els.notice.textContent = "";
+    }, 3600);
+  }
+
+  function switchPage(pageName) {
+    if (!els.pages[pageName]) return;
+    state.activePage = pageName;
+    els.pageTitle.textContent = PAGE_TITLES[pageName] || "Admin";
+
+    els.sideLinks.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === pageName);
+    });
+
+    Object.entries(els.pages).forEach(([key, section]) => {
+      section.classList.toggle("hidden", key !== pageName);
+    });
+  }
+
+  function setAuthenticatedView(user) {
+    els.loginView.classList.add("hidden");
+    els.dashboardView.classList.remove("hidden");
+    const displayName = user?.name || "Administrator";
+    els.adminName.innerHTML = `${escapeHtml(displayName)}<small>Admin</small>`;
+    if (els.adminAvatar) {
+      els.adminAvatar.textContent = displayName.charAt(0).toUpperCase() || "A";
+    }
+  }
+
+  function setLoggedOutView() {
+    els.dashboardView.classList.add("hidden");
+    els.loginView.classList.remove("hidden");
+    els.loginError.textContent = "";
+    els.adminLogin.reset();
+  }
+
+  function renderStats() {
+    els.statProducts.textContent = String(state.stats.totalProducts ?? 0);
+    els.statOrders.textContent = String(state.stats.totalOrders ?? 0);
+    els.statRevenue.textContent = formatINR(state.stats.totalRevenue ?? 0);
+    els.statUsers.textContent = String(state.stats.totalCustomers ?? 0);
+  }
+
+  function renderStatusBadge(status) {
+    const safe = String(status || "Placed");
+    const cls = safe.toLowerCase();
+    return `<span class="badge badge-${escapeHtml(cls)}">${escapeHtml(safe)}</span>`;
+  }
+
+  function getCustomerLabel(order) {
+    if (order.userId && typeof order.userId === "object") {
+      return order.userId.name || order.userId.email || "Customer";
+    }
+    return "Customer";
+  }
+
+  function renderRecentOrders() {
+    const recent = state.orders.slice(0, 5);
+    if (!recent.length) {
+      els.recentOrders.innerHTML = `<tr><td colspan="5" class="empty-cell">No orders placed yet</td></tr>`;
+      return;
+    }
+
+    els.recentOrders.innerHTML = recent
+      .map(
+        (order) => `
+        <tr>
+          <td class="mono">${escapeHtml(shortOrderId(order._id))}</td>
+          <td>${escapeHtml(getCustomerLabel(order))}</td>
+          <td>${escapeHtml(formatDate(order.createdAt))}</td>
+          <td><strong>${escapeHtml(formatINR(order.totalAmount))}</strong></td>
+          <td>${renderStatusBadge(order.status)}</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  function renderProductsTable() {
+    const term = (els.productSearch.value || "").trim().toLowerCase();
+    const filtered = term
+      ? state.products.filter(
+          (p) =>
+            String(p.name || "").toLowerCase().includes(term) ||
+            String(p.category || "").toLowerCase().includes(term) ||
+            String(p.description || "").toLowerCase().includes(term)
+        )
+      : state.products;
+
+    els.productCount.textContent = `${filtered.length} product${filtered.length === 1 ? "" : "s"}`;
+
+    if (!filtered.length) {
+      els.productsTable.innerHTML = `<tr><td colspan="5" class="empty-cell">No matching products</td></tr>`;
+      return;
+    }
+
+    els.productsTable.innerHTML = filtered
+      .map((product) => {
+        const stockNum = Number(product.stock || 0);
+        const stockClass =
+          stockNum === 0 ? "stock-out" : stockNum <= 5 ? "stock-low" : "stock-ok";
+        const stockLabel = stockNum === 0 ? "Out of stock" : `${stockNum} in stock`;
+        const imgSrc = product.image || getCategoryFallbackImage(product.category);
+
+        return `
+          <tr>
+            <td>
+              <div class="product-cell">
+                <img class="product-thumb" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(product.name)}" onerror="this.src='${escapeHtml(getCategoryFallbackImage(product.category))}'">
+                <div>
+                  <span class="product-title">${escapeHtml(product.name)}</span>
+                  <span class="product-desc">${escapeHtml(product.description)}</span>
+                </div>
+              </div>
+            </td>
+            <td>${escapeHtml(product.category)}</td>
+            <td><strong>${escapeHtml(formatINR(product.price))}</strong></td>
+            <td class="${stockClass}">${escapeHtml(stockLabel)}</td>
+            <td>
+              <div class="action-group">
+                <button type="button" class="btn-sm" data-edit-id="${escapeHtml(product._id)}">Edit</button>
+                <button type="button" class="btn-danger-sm" data-delete-id="${escapeHtml(product._id)}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  function renderOrdersTable() {
+    const term = (els.orderSearch.value || "").trim().toLowerCase();
+    const statusFilter = els.orderFilter.value || "";
+
+    const filtered = state.orders.filter((order) => {
+      if (statusFilter && order.status !== statusFilter) return false;
+      if (!term) return true;
+      const id = String(order._id || "").toLowerCase();
+      const customer = getCustomerLabel(order).toLowerCase();
+      const email = String(order.userId?.email || "").toLowerCase();
+      return id.includes(term) || customer.includes(term) || email.includes(term);
+    });
+
+    if (!filtered.length) {
+      els.ordersTable.innerHTML = `<tr><td colspan="6" class="empty-cell">No matching orders</td></tr>`;
+      return;
+    }
+
+    els.ordersTable.innerHTML = filtered
+      .map((order) => {
+        const itemCount = (order.items || []).reduce(
+          (sum, item) => sum + Number(item.quantity || 0),
+          0
+        );
+        const options = ORDER_STATUSES.map(
+          (s) =>
+            `<option value="${escapeHtml(s)}" ${order.status === s ? "selected" : ""}>${escapeHtml(s)}</option>`
+        ).join("");
+
+        return `
+          <tr>
+            <td class="mono">${escapeHtml(shortOrderId(order._id))}</td>
+            <td>
+              <div><strong>${escapeHtml(getCustomerLabel(order))}</strong></div>
+              ${order.userId?.email ? `<div class="muted">${escapeHtml(order.userId.email)}</div>` : ""}
+            </td>
+            <td>${itemCount} item${itemCount === 1 ? "" : "s"}</td>
+            <td>${escapeHtml(formatDate(order.createdAt))}</td>
+            <td><strong>${escapeHtml(formatINR(order.totalAmount))}</strong></td>
+            <td>
+              <select class="status-select" data-order-status-id="${escapeHtml(order._id)}" aria-label="Order status">
+                ${options}
+              </select>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  async function refreshDashboardData() {
+    try {
+      const [stats, products, orders] = await Promise.all([
+        ShopEaseAPI.getAdminStats(),
+        ShopEaseAPI.getProducts(),
+        ShopEaseAPI.getAllOrders(),
+      ]);
+
+      state.stats = stats;
+      state.products = Array.isArray(products) ? products : [];
+      state.orders = Array.isArray(orders) ? orders : [];
+
+      renderStats();
+      renderRecentOrders();
+      renderProductsTable();
+      renderOrdersTable();
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        ShopEaseAPI.logout();
+        setLoggedOutView();
+        els.loginError.textContent = err.message || "Session expired. Please sign in again.";
+        return;
+      }
+      showNotice(err.message || "Failed to load admin dashboard data.", "error");
+    }
+  }
+
+  function openProductModal(product = null) {
+    els.productFormError.textContent = "";
+    if (product) {
+      els.modalTitle.textContent = "Edit product";
+      els.productId.value = product._id;
+      els.productName.value = product.name || "";
+      els.productDescription.value = product.description || "";
+      els.productPrice.value = product.price ?? "";
+      els.productStock.value = product.stock ?? 0;
+      els.productCategory.value = product.category || "";
+      els.productImage.value = product.image || "";
+    } else {
+      els.modalTitle.textContent = "Add product";
+      els.productForm.reset();
+      els.productId.value = "";
+    }
+    els.productDialog.showModal();
+  }
+
+  function closeProductModal() {
+    els.productDialog.close();
+    els.productFormError.textContent = "";
+  }
+
+  function bindEvents() {
+    els.adminLogin.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      els.loginError.textContent = "";
+      const submitBtn = els.adminLogin.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+
+      try {
+        const res = await ShopEaseAPI.login(
+          els.email.value.trim(),
+          els.password.value
+        );
+        if (!res.user || res.user.role !== "admin") {
+          ShopEaseAPI.logout();
+          throw new Error("Access denied. Administrator account required.");
+        }
+        setAuthenticatedView(res.user);
+        switchPage("overview");
+        await refreshDashboardData();
+      } catch (err) {
+        els.loginError.textContent = err.message || "Sign in failed.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign in";
+      }
+    });
+
+    els.logoutBtn.addEventListener("click", () => {
+      ShopEaseAPI.logout();
+      setLoggedOutView();
+    });
+
+    els.sideLinks.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchPage(btn.dataset.page);
+      });
+    });
+
+    document.querySelectorAll("[data-goto]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchPage(btn.dataset.goto);
+      });
+    });
+
+    els.productSearch.addEventListener("input", renderProductsTable);
+    els.orderSearch.addEventListener("input", renderOrdersTable);
+    els.orderFilter.addEventListener("change", renderOrdersTable);
+
+    els.quickAdd.addEventListener("click", () => openProductModal(null));
+    els.addProductBtn.addEventListener("click", () => openProductModal(null));
+    els.closeModal.addEventListener("click", closeProductModal);
+    els.cancelModal.addEventListener("click", closeProductModal);
+
+    els.productForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      els.productFormError.textContent = "";
+
+      const payload = {
+        name: els.productName.value.trim(),
+        description: els.productDescription.value.trim(),
+        price: Number(els.productPrice.value),
+        stock: Number(els.productStock.value),
+        category: els.productCategory.value.trim(),
+        image: els.productImage.value.trim(),
+      };
+
+      const editId = els.productId.value.trim();
+      const saveBtn = els.productForm.querySelector('button[type="submit"]');
+      saveBtn.disabled = true;
+
+      try {
+        if (editId) {
+          await ShopEaseAPI.updateProduct(editId, payload);
+          showNotice("Product updated");
+        } else {
+          await ShopEaseAPI.createProduct(payload);
+          showNotice("Product added");
+        }
+        closeProductModal();
+        await refreshDashboardData();
+      } catch (err) {
+        els.productFormError.textContent = err.message || "Failed to save product";
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    els.productsTable.addEventListener("click", async (event) => {
+      const editBtn = event.target.closest("[data-edit-id]");
+      if (editBtn) {
+        const product = state.products.find((p) => p._id === editBtn.dataset.editId);
+        if (product) openProductModal(product);
+        return;
+      }
+
+      const deleteBtn = event.target.closest("[data-delete-id]");
+      if (deleteBtn) {
+        const id = deleteBtn.dataset.deleteId;
+        const product = state.products.find((p) => p._id === id);
+        const label = product ? `"${product.name}"` : "this product";
+        if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
+
+        try {
+          await ShopEaseAPI.deleteProduct(id);
+          showNotice("Product deleted");
+          await refreshDashboardData();
+        } catch (err) {
+          showNotice(err.message || "Failed to delete product", "error");
+        }
+      }
+    });
+
+    els.ordersTable.addEventListener("change", async (event) => {
+      const select = event.target.closest("[data-order-status-id]");
+      if (!select) return;
+      const orderId = select.dataset.orderStatusId;
+      const nextStatus = select.value;
+      select.disabled = true;
+
+      try {
+        await ShopEaseAPI.updateOrderStatus(orderId, nextStatus);
+        showNotice(`Order ${shortOrderId(orderId)} updated to ${nextStatus}`);
+        await refreshDashboardData();
+      } catch (err) {
+        showNotice(err.message || "Failed to update order status", "error");
+        await refreshDashboardData();
+      } finally {
+        select.disabled = false;
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    cacheElements();
+    bindEvents();
+
+    await ShopEaseAPI.syncPhpSession();
+    const token = ShopEaseAPI.getToken();
+    const user = ShopEaseAPI.getUser();
+
+    if (token && user && user.role === "admin") {
+      setAuthenticatedView(user);
+      await refreshDashboardData();
+    } else {
+      setLoggedOutView();
+    }
+  });
+})();
