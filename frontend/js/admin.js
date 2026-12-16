@@ -49,6 +49,7 @@
     els.statRevenue = document.getElementById("statRevenue");
     els.statUsers = document.getElementById("statUsers");
     els.recentOrders = document.getElementById("recentOrders");
+    els.lowStockTable = document.getElementById("lowStockTable");
     els.productsTable = document.getElementById("productsTable");
     els.productSearch = document.getElementById("productSearch");
     els.productCount = document.getElementById("productCount");
@@ -70,6 +71,11 @@
     els.productCategory = document.getElementById("productCategory");
     els.productImage = document.getElementById("productImage");
     els.productFormError = document.getElementById("productFormError");
+    els.orderDialog = document.getElementById("orderDialog");
+    els.orderModalTitle = document.getElementById("orderModalTitle");
+    els.orderModalBody = document.getElementById("orderModalBody");
+    els.closeOrderModal = document.getElementById("closeOrderModal");
+    els.dismissOrderModal = document.getElementById("dismissOrderModal");
   }
 
   function escapeHtml(value) {
@@ -185,7 +191,9 @@
       .map(
         (order) => `
         <tr>
-          <td class="mono">${escapeHtml(shortOrderId(order._id))}</td>
+          <td>
+            <button type="button" class="link-mono-btn" data-view-order-id="${escapeHtml(order._id)}">${escapeHtml(shortOrderId(order._id))}</button>
+          </td>
           <td>${escapeHtml(getCustomerLabel(order))}</td>
           <td>${escapeHtml(formatDate(order.createdAt))}</td>
           <td><strong>${escapeHtml(formatINR(order.totalAmount))}</strong></td>
@@ -193,6 +201,37 @@
         </tr>
       `
       )
+      .join("");
+  }
+
+  function renderLowStock() {
+    if (!els.lowStockTable) return;
+    const lowItems = state.products
+      .filter((p) => Number(p.stock || 0) <= 5)
+      .sort((a, b) => Number(a.stock || 0) - Number(b.stock || 0))
+      .slice(0, 6);
+
+    if (!lowItems.length) {
+      els.lowStockTable.innerHTML = `<tr><td colspan="4" class="empty-cell">All products have healthy stock levels</td></tr>`;
+      return;
+    }
+
+    els.lowStockTable.innerHTML = lowItems
+      .map((product) => {
+        const stockNum = Number(product.stock || 0);
+        const stockClass = stockNum === 0 ? "stock-out" : "stock-low";
+        const stockLabel = stockNum === 0 ? "Out of stock" : `${stockNum} left`;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(product.name)}</strong></td>
+            <td>${escapeHtml(product.category)}</td>
+            <td class="${stockClass}">${escapeHtml(stockLabel)}</td>
+            <td>
+              <button type="button" class="btn-sm" data-restock-id="${escapeHtml(product._id)}">Restock</button>
+            </td>
+          </tr>
+        `;
+      })
       .join("");
   }
 
@@ -262,7 +301,7 @@
     });
 
     if (!filtered.length) {
-      els.ordersTable.innerHTML = `<tr><td colspan="6" class="empty-cell">No matching orders</td></tr>`;
+      els.ordersTable.innerHTML = `<tr><td colspan="7" class="empty-cell">No matching orders</td></tr>`;
       return;
     }
 
@@ -292,10 +331,79 @@
                 ${options}
               </select>
             </td>
+            <td>
+              <button type="button" class="btn-sm" data-view-order-id="${escapeHtml(order._id)}">View</button>
+            </td>
           </tr>
         `;
       })
       .join("");
+  }
+
+  function openOrderModal(orderId) {
+    const order = state.orders.find((o) => o._id === orderId);
+    if (!order || !els.orderDialog) return;
+
+    const addr = order.shippingAddress || {};
+    const addressLine = [addr.address, addr.city].filter(Boolean).join(", ") || "Not provided";
+    const items = Array.isArray(order.items) ? order.items : [];
+
+    els.orderModalTitle.textContent = `Order ${shortOrderId(order._id)}`;
+    els.orderModalBody.innerHTML = `
+      <div class="order-meta-grid">
+        <div class="order-meta-card">
+          <h4>Customer</h4>
+          <p><strong>${escapeHtml(getCustomerLabel(order))}</strong></p>
+          ${order.userId?.email ? `<p class="muted">${escapeHtml(order.userId.email)}</p>` : ""}
+        </div>
+        <div class="order-meta-card">
+          <h4>Status and payment</h4>
+          <p>${renderStatusBadge(order.status)}</p>
+          <p class="muted" style="margin-top: 6px;">${escapeHtml(order.paymentMethod || "COD")} · ${escapeHtml(formatDate(order.createdAt))}</p>
+        </div>
+        <div class="order-meta-card" style="grid-column: 1 / -1;">
+          <h4>Shipping address</h4>
+          <p>${escapeHtml(addressLine)}</p>
+          ${addr.phone ? `<p class="muted">Phone: ${escapeHtml(addr.phone)}</p>` : ""}
+        </div>
+      </div>
+      <div class="order-items-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              items.length
+                ? items
+                    .map(
+                      (item) => `
+                <tr>
+                  <td><strong>${escapeHtml(item.name)}</strong></td>
+                  <td>${Number(item.quantity || 0)}</td>
+                  <td>${escapeHtml(formatINR(item.price))}</td>
+                  <td><strong>${escapeHtml(formatINR(Number(item.price || 0) * Number(item.quantity || 0)))}</strong></td>
+                </tr>
+              `
+                    )
+                    .join("")
+                : `<tr><td colspan="4" class="empty-cell">No line items recorded</td></tr>`
+            }
+          </tbody>
+        </table>
+        <div class="order-total-row">
+          <span>Order total</span>
+          <span>${escapeHtml(formatINR(order.totalAmount))}</span>
+        </div>
+      </div>
+    `;
+
+    els.orderDialog.showModal();
   }
 
   async function refreshDashboardData() {
@@ -312,6 +420,7 @@
 
       renderStats();
       renderRecentOrders();
+      renderLowStock();
       renderProductsTable();
       renderOrdersTable();
     } catch (err) {
@@ -402,6 +511,32 @@
     els.addProductBtn.addEventListener("click", () => openProductModal(null));
     els.closeModal.addEventListener("click", closeProductModal);
     els.cancelModal.addEventListener("click", closeProductModal);
+
+    if (els.closeOrderModal) {
+      els.closeOrderModal.addEventListener("click", () => els.orderDialog.close());
+    }
+    if (els.dismissOrderModal) {
+      els.dismissOrderModal.addEventListener("click", () => els.orderDialog.close());
+    }
+
+    els.recentOrders.addEventListener("click", (event) => {
+      const viewBtn = event.target.closest("[data-view-order-id]");
+      if (viewBtn) openOrderModal(viewBtn.dataset.viewOrderId);
+    });
+
+    if (els.lowStockTable) {
+      els.lowStockTable.addEventListener("click", (event) => {
+        const restockBtn = event.target.closest("[data-restock-id]");
+        if (!restockBtn) return;
+        const product = state.products.find((p) => p._id === restockBtn.dataset.restockId);
+        if (product) openProductModal(product);
+      });
+    }
+
+    els.ordersTable.addEventListener("click", (event) => {
+      const viewBtn = event.target.closest("[data-view-order-id]");
+      if (viewBtn) openOrderModal(viewBtn.dataset.viewOrderId);
+    });
 
     els.productForm.addEventListener("submit", async (event) => {
       event.preventDefault();

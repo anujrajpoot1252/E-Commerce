@@ -27,12 +27,13 @@ A full-stack e-commerce web application with PHP session services, a Node.js RES
 
 ```text
 E-Commerce/
+├── .github/workflows/ (pages.yml)
 ├── backend/
 │   ├── config/ (db.js)
-│   ├── controllers/ (auth, product, cart, order)
-│   ├── middleware/ (auth, errorHandler)
+│   ├── controllers/ (auth, product, cart, order, admin)
+│   ├── middleware/ (auth, authMiddleware, adminMiddleware, errorHandler)
 │   ├── models/ (User, Product, Cart, Order, Category, Payment)
-│   ├── routes/ (authRoutes, productRoutes, cartRoutes, orderRoutes)
+│   ├── routes/ (authRoutes, productRoutes, cartRoutes, orderRoutes, adminRoutes)
 │   ├── package.json
 │   └── server.js
 ├── database/
@@ -40,9 +41,10 @@ E-Commerce/
 │   ├── schema.sql
 │   └── seed.js
 ├── frontend/
-│   ├── css/ (style.css)
+│   ├── css/ (style.css, admin.css)
 │   ├── images/
-│   ├── js/ (api.js, main.js, cart.js)
+│   ├── js/ (api.js, main.js, cart.js, admin.js)
+│   ├── admin.html
 │   ├── cart.html
 │   ├── checkout.html
 │   ├── create-account.html
@@ -98,9 +100,18 @@ E-Commerce/
   - `frontend/index.html`, `frontend/products.html`, `frontend/cart.html`, `frontend/checkout.html`, `frontend/orders.html`: Full browse, search, filter, cart, checkout, and order history flow.
   - `frontend/login.html`, `frontend/create-account.html`: Client-side authentication pages with PHP session bridge (`php/session_status.php`).
 
+### Phase 4: Admin Dashboard and Live Deployment (Completed)
+- Added admin backend authorization (`adminMiddleware.js`), `/api/admin` stats & order management endpoints (`adminController.js`, `adminRoutes.js`), and product update validation (`PUT /api/products/:id`).
+- Built and unslopped Admin Dashboard (`frontend/admin.html`, `frontend/css/admin.css`, `frontend/js/admin.js`) with overview metrics, low-stock alerts, product add/edit/delete modal, order status updates, and order details modal.
+- Updated `frontend/js/api.js` and `frontend/js/main.js` for mobile LAN/public HTTPS preview compatibility and static host sign-out support.
+- Configured `.github/workflows/pages.yml` for automated GitHub Pages deployment of `frontend/`.
+
+### Live Preview
+- **Storefront:** https://anujrajpoot1252.github.io/E-Commerce/
+- **Admin Dashboard:** https://anujrajpoot1252.github.io/E-Commerce/admin.html
+
 ### Next Milestone
-- Install Node.js & MongoDB locally (or configure MongoDB Atlas URI in `backend/.env`), run `node database/seed.js`, and verify live REST endpoints end-to-end.
-- Build Admin Dashboard for product and order management.
+- Install Node.js & MongoDB locally (or deploy `backend/` to Render with MongoDB Atlas), run `node database/seed.js`, and verify live REST endpoints end-to-end.
 
 ---
 

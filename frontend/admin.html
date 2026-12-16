@@ -146,6 +146,29 @@
             </table>
           </div>
         </div>
+
+        <div class="panel panel-spaced">
+          <div class="panel-head">
+            <div>
+              <h3>Low stock alert</h3>
+              <p>Items with 5 or fewer units remaining</p>
+            </div>
+            <button class="text-btn" data-goto="products">Manage inventory</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Stock</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="lowStockTable"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section id="productsPage" class="page hidden">
@@ -207,6 +230,7 @@
                   <th>Date</th>
                   <th>Total</th>
                   <th>Status</th>
+                  <th>Details</th>
                 </tr>
               </thead>
               <tbody id="ordersTable"></tbody>
@@ -242,6 +266,21 @@
       <p id="productFormError" class="message error"></p>
     </form>
   </dialog>
+
+  <dialog id="orderDialog" class="modal modal-wide">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Order summary</p>
+        <h2 id="orderModalTitle">Order details</h2>
+      </div>
+      <button type="button" class="close-btn" id="closeOrderModal" aria-label="Close modal">×</button>
+    </div>
+    <div id="orderModalBody" class="order-detail-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="secondary-btn" id="dismissOrderModal">Close</button>
+    </div>
+  </dialog>
+
   <script src="js/api.js"></script>
   <script src="js/admin.js"></script>
 </body>
