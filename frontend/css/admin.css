@@ -1,9 +1,11 @@
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+/* Dashboard colors */
 :root {
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
@@ -30,6 +32,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Main dashboard page style */
 body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
@@ -56,7 +59,8 @@ textarea {
   font-size: 14px;
 }
 
-/* Login Screen */
+/* Login  */
+
 .login-wrap {
   min-height: 100vh;
   display: flex;
@@ -156,6 +160,7 @@ dialog.modal textarea:focus,
   border-color: var(--ink-primary);
 }
 
+/* Main dashboard buttons */
 .primary-btn {
   background: var(--accent-primary);
   color: #ffffff;
@@ -226,6 +231,7 @@ dialog.modal textarea:focus,
   min-height: 100vh;
 }
 
+/* Left side menu */
 .sidebar {
   width: 240px;
   flex-shrink: 0;
@@ -383,12 +389,14 @@ dialog.modal textarea:focus,
 }
 
 /* Main Content */
+/* Main dashboard content area */
 .main {
   flex: 1;
   min-width: 0;
   padding: 24px 28px 40px;
 }
 
+/* Top heading area */
 .topbar {
   display: flex;
   align-items: center;
@@ -472,6 +480,7 @@ dialog.modal textarea:focus,
   font-size: 13px;
 }
 
+/* Small summary cards */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -479,6 +488,7 @@ dialog.modal textarea:focus,
   margin-bottom: 20px;
 }
 
+/* Each dashboard number card */
 .stat-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -547,6 +557,7 @@ dialog.modal textarea:focus,
   color: var(--ink-muted);
 }
 
+/* Tables and dashboard content boxes */
 .panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -614,6 +625,7 @@ dialog.modal textarea:focus,
   overflow-x: auto;
 }
 
+/* Product and order tables */
 table {
   width: 100%;
   border-collapse: collapse;
@@ -926,6 +938,7 @@ dialog.modal.modal-wide {
 }
 
 /* Responsive */
+
 @media (max-width: 1024px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -958,3 +971,14 @@ dialog.modal.modal-wide {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* PREMIUM ADMIN DASHBOARD THEME*/
+:root{--bg-canvas:#f6f5fb;--bg-surface:#fff;--bg-subtle:#f1edff;--border-color:#ebe7f5;--border-strong:#ded8ee;--ink-primary:#241b3e;--ink-secondary:#554b70;--ink-muted:#837b98;--accent-primary:#6847d8;--accent-hover:#5032bc;--ease-out:cubic-bezier(.16,1,.3,1)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,#faf9ff,#f4f2fa);color:var(--ink-primary)}
+.login-wrap{background:radial-gradient(circle at 18% 18%,#e9e2ff,transparent 32%),radial-gradient(circle at 85% 80%,#e4eaff,transparent 30%),#f8f7fc}.login-card{max-width:440px;padding:36px;border:1px solid #ebe6f8;border-radius:24px;box-shadow:0 22px 65px rgba(45,29,99,.12)}.brand-mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#8062ef,#5131bd);box-shadow:0 8px 18px rgba(104,71,216,.25);font-size:20px}.eyebrow{font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:#806bbd}.login-card h1{font-size:27px;font-weight:850;letter-spacing:-.8px}.login-card .muted{line-height:1.6}.login-card label{font-weight:700;color:#51486d}.login-card input,dialog.modal input,dialog.modal textarea,.table-tools input,.table-tools select,.status-select{padding:12px 14px;border:1px solid #ded8ee;border-radius:11px;background:#fff;transition:.2s}.login-card input:focus,dialog.modal input:focus,dialog.modal textarea:focus,.table-tools input:focus,.table-tools select:focus,.status-select:focus{outline:0;border-color:#8062e9;box-shadow:0 0 0 4px rgba(117,85,235,.12)}
+.primary-btn{background:linear-gradient(135deg,#7656ed,#5738c9);border:0;border-radius:11px;padding:11px 18px;font-weight:750;box-shadow:0 7px 16px rgba(101,72,216,.2)}.primary-btn:hover{background:linear-gradient(135deg,#6545dc,#482bb5);transform:translateY(-2px);box-shadow:0 10px 22px rgba(101,72,216,.25)}.secondary-btn{border-radius:11px;background:#f3efff;color:#5d3dc9;border-color:#e3dcfa}.secondary-btn:hover{background:#eae3ff}
+.sidebar{width:258px;background:linear-gradient(180deg,#2d2052,#21183d);border:0;padding:23px 15px;color:#fff;box-shadow:8px 0 30px rgba(34,23,66,.08)}.sidebar .brand{border-color:rgba(255,255,255,.13);padding:5px 9px 20px}.sidebar .brand span:last-child{color:#fff}.sidebar .brand small{color:#b9addb}.sidebar .brand-mark{background:linear-gradient(135deg,#a48bff,#7452e7);box-shadow:none}.side-label{color:#a99bcf;text-transform:uppercase;letter-spacing:1px;font-weight:750;padding:12px 10px 7px}.side-link{border:0;border-radius:11px;color:#d3cbea;padding:12px 13px;margin:3px 0;transition:.2s}.side-link:hover{background:rgba(255,255,255,.1);color:#fff}.side-link.active{background:linear-gradient(110deg,#7958e9,#6241cd);color:#fff;box-shadow:0 7px 18px rgba(13,7,38,.22)}.side-link .nav-icon{color:inherit}.admin-chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);border-radius:13px;padding:11px}.admin-chip span:last-child{color:#fff}.admin-chip small{color:#b9addb}.avatar{background:#8b70ed;color:#fff}.logout-btn{color:#d7ccef;border-radius:10px}.logout-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.main{min-width:0}.topbar{background:rgba(255,255,255,.8);backdrop-filter:blur(12px);border-bottom:1px solid #ebe7f5;padding:22px 30px}.topbar h1{font-size:27px;font-weight:850;letter-spacing:-.7px}.store-link{background:#f1edff;color:#5d3dc9;border:1px solid #e4dcff;border-radius:10px;padding:10px 15px;font-weight:750}.store-link:hover{background:#e8e0ff}.page{padding:27px 30px}.welcome{background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.2),transparent 25%),linear-gradient(120deg,#4f31bd,#8061ed);border:0;border-radius:20px;padding:27px 30px;color:#fff;box-shadow:0 14px 32px rgba(93,62,204,.18)}.welcome h2{font-size:23px;font-weight:850;color:#fff}.welcome p{color:rgba(255,255,255,.8)}.welcome .eyebrow{color:#ded4ff}.welcome .primary-btn{background:#fff;color:#5939c9;box-shadow:none}.stats-grid{gap:18px}.stat-card,.panel,.table-card,.content-card{background:#fff;border:1px solid #ebe7f5;border-radius:17px;box-shadow:0 7px 25px rgba(42,28,91,.05);padding:21px}.stat-card strong{font-size:31px;font-weight:850;color:#4f32b9}.stat-icon{background:#f0ebff;color:#6847d8;border-radius:12px}.stat-card small{color:#817995}.notice{border-radius:12px}.table-tools{gap:12px}.table-wrap,.table-container{border:1px solid #ebe7f5;border-radius:14px;overflow:auto}table{border-collapse:collapse;width:100%}th{background:#f5f2ff;color:#5b4b85;font-size:12px;text-transform:uppercase;letter-spacing:.6px}th,td{padding:13px 15px;border-bottom:1px solid #f0edf7}tbody tr:hover{background:#faf9ff}dialog.modal{border:1px solid #ebe6f8;border-radius:20px;box-shadow:0 25px 70px rgba(35,23,77,.2)}
+@media(max-width:850px){.sidebar{width:220px}.topbar{padding:18px 20px}.page{padding:20px}}
+@media(max-width:650px){.app{display:block}.sidebar{position:relative;width:100%;height:auto;padding:13px}.sidebar .brand{padding-bottom:12px}.side-label,.side-bottom{display:none}.sidebar .side-link{display:inline-flex;width:auto;margin:8px 3px 0}.topbar{padding:17px}.page{padding:15px}.welcome{padding:22px;border-radius:16px}.login-card{padding:26px}}
