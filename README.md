@@ -116,8 +116,19 @@ E-Commerce/
 - Seeded MongoDB (`node database/seed.js`): 4 categories, 12 products, and default admin/customer accounts.
 - Verified live REST endpoints end-to-end on port `5000` (`/`, `/api/products`, `/api/auth/login`, `/api/auth/me`, `/api/admin/stats`).
 
-### Next Milestone
-- Optionally deploy `backend/` to Render with MongoDB Atlas and set `SHOPEASE_API_ORIGIN` for public GitHub Pages integration.
+### Next Milestone (Team Roadmap & Pending Tasks)
+- [ ] **Product Image Upload (`Multer` + Local/Cloud Storage):**
+  - **Backend:** Install `multer` and add `multipart/form-data` image upload support in product add/edit endpoints, plus static `uploads/` serving.
+  - **Frontend:** Add `<input type="file">` and live image preview in the product modal (`frontend/admin.html`, `frontend/js/admin.js`).
+- [ ] **Payment Gateway Integration (Razorpay / Stripe):**
+  - **Backend:** Use `backend/models/Payment.js` to implement `/api/payments/create-order` and `/api/payments/verify` endpoints with test API keys in `backend/.env`.
+  - **Frontend:** Trigger payment checkout popup on `UPI` / `Card` selection in `frontend/checkout.html` and place the order upon verification (keep `COD` direct).
+- [ ] **Automated API Tests (`Jest` + `Supertest`):**
+  - Install `jest` and `supertest` in `backend/` and add `npm test` coverage for Auth, Products, Cart, Orders, and Admin endpoints.
+- [ ] **Browser End-to-End Verification:**
+  - Open `frontend/` and `php/` on XAMPP / PHP local server and verify the full flow end-to-end (Signup/Login -> Cart -> Checkout/Payment -> Orders -> Admin Image Upload & Order Status).
+- [ ] **Cloud Deployment (Live Production):**
+  - Set up **MongoDB Atlas**, deploy `backend/` to **Render** (or Railway), and configure `SHOPEASE_API_ORIGIN` in `frontend/js/api.js` for live GitHub Pages integration.
 
 ---
 
