@@ -110,8 +110,14 @@ E-Commerce/
 - **Storefront:** https://anujrajpoot1252.github.io/E-Commerce/
 - **Admin Dashboard:** https://anujrajpoot1252.github.io/E-Commerce/admin.html
 
+### Phase 5: Local Environment, Database Seeding & API Verification (Completed)
+- Installed Node.js LTS, Git, and MongoDB Community Server locally.
+- Configured `backend/.env` and installed backend dependencies (`backend/package-lock.json`).
+- Seeded MongoDB (`node database/seed.js`): 4 categories, 12 products, and default admin/customer accounts.
+- Verified live REST endpoints end-to-end on port `5000` (`/`, `/api/products`, `/api/auth/login`, `/api/auth/me`, `/api/admin/stats`).
+
 ### Next Milestone
-- Install Node.js & MongoDB locally (or deploy `backend/` to Render with MongoDB Atlas), run `node database/seed.js`, and verify live REST endpoints end-to-end.
+- Optionally deploy `backend/` to Render with MongoDB Atlas and set `SHOPEASE_API_ORIGIN` for public GitHub Pages integration.
 
 ---
 
