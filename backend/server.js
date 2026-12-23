@@ -9,6 +9,7 @@ const productRoutes = require("./routes/productRoutes");
 const cartRoutes = require("./routes/cartRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const ownerRoutes = require("./routes/ownerRoutes");
 
 // Import Middleware
 const authMiddleware = require("./middleware/authMiddleware");
@@ -30,7 +31,8 @@ app.get("/", (req, res) => {
       products: "/api/products",
       cart: "/api/cart",
       orders: "/api/orders",
-      admin: "/api/admin"
+      admin: "/api/admin",
+      owner: "/api/owner"
     }
   });
 });
@@ -41,6 +43,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/owner", ownerRoutes);
 
 // Protected Profile Check
 app.get("/api/auth/me", authMiddleware, (req, res) => {

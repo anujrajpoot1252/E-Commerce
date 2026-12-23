@@ -471,7 +471,7 @@
           els.email.value.trim(),
           els.password.value
         );
-        if (!res.user || res.user.role !== "admin") {
+        if (!res.user || (res.user.role !== "admin" && res.user.role !== "owner")) {
           ShopEaseAPI.logout();
           throw new Error("Access denied. Administrator account required.");
         }
@@ -625,7 +625,7 @@
     const token = ShopEaseAPI.getToken();
     const user = ShopEaseAPI.getUser();
 
-    if (token && user && user.role === "admin") {
+    if (token && user && (user.role === "admin" || user.role === "owner")) {
       setAuthenticatedView(user);
       await refreshDashboardData();
     } else {
