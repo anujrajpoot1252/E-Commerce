@@ -65,7 +65,7 @@ const products = [
     price: 2499,
     category: "Electronics",
     stock: 12,
-    image: "images/cat-electronics.svg",
+    image: "images/products/headphones.jpg",
   },
   {
     name: "Smart Fitness Watch",
@@ -74,7 +74,7 @@ const products = [
     price: 2999,
     category: "Electronics",
     stock: 8,
-    image: "images/cat-electronics.svg",
+    image: "images/products/smartwatch.jpg",
   },
   {
     name: "RGB Gaming Mouse",
@@ -83,7 +83,7 @@ const products = [
     price: 899,
     category: "Electronics",
     stock: 15,
-    image: "images/cat-electronics.svg",
+    image: "images/products/gaming-mouse.jpg",
   },
   {
     name: "Mechanical Keyboard 75%",
@@ -92,7 +92,7 @@ const products = [
     price: 3499,
     category: "Electronics",
     stock: 6,
-    image: "images/cat-electronics.svg",
+    image: "images/products/keyboard.jpg",
   },
   {
     name: "Casual Cotton T-Shirt",
@@ -101,7 +101,7 @@ const products = [
     price: 499,
     category: "Fashion",
     stock: 25,
-    image: "images/cat-fashion.svg",
+    image: "images/products/tshirt.jpg",
   },
   {
     name: "Slim Fit Denim Jacket",
@@ -110,7 +110,7 @@ const products = [
     price: 1899,
     category: "Fashion",
     stock: 10,
-    image: "images/cat-fashion.svg",
+    image: "images/products/denim-jacket.jpg",
   },
   {
     name: "Everyday Chino Trousers",
@@ -119,7 +119,7 @@ const products = [
     price: 1299,
     category: "Fashion",
     stock: 14,
-    image: "images/cat-fashion.svg",
+    image: "images/products/chinos.jpg",
   },
   {
     name: "Minimalist Leather Wallet",
@@ -128,7 +128,7 @@ const products = [
     price: 799,
     category: "Accessories",
     stock: 20,
-    image: "images/cat-accessories.svg",
+    image: "images/products/wallet.jpg",
   },
   {
     name: "Polarized Classic Sunglasses",
@@ -137,7 +137,7 @@ const products = [
     price: 1199,
     category: "Accessories",
     stock: 11,
-    image: "images/cat-accessories.svg",
+    image: "images/products/sunglasses.webp",
   },
   {
     name: "Canvas Laptop Backpack",
@@ -146,7 +146,7 @@ const products = [
     price: 1599,
     category: "Accessories",
     stock: 9,
-    image: "images/cat-accessories.svg",
+    image: "images/products/backpack.webp",
   },
   {
     name: "Lightweight Running Shoes",
@@ -155,7 +155,7 @@ const products = [
     price: 2799,
     category: "Footwear",
     stock: 7,
-    image: "images/cat-footwear.svg",
+    image: "images/products/running-shoes.webp",
   },
   {
     name: "Everyday Canvas Sneakers",
@@ -164,7 +164,7 @@ const products = [
     price: 1499,
     category: "Footwear",
     stock: 16,
-    image: "images/cat-footwear.svg",
+    image: "images/products/sneakers.webp",
   },
 ];
 
