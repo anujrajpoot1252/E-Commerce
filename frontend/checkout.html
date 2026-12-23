@@ -140,6 +140,25 @@
     </div>
   </footer>
 
+  <dialog id="sandboxPaymentDialog" class="card" style="max-width:420px;width:92%;margin:auto;border:1px solid #e2e8f0;border-radius:14px;padding:24px;">
+    <div class="card-header">
+      <h2 class="card-title">Complete Payment</h2>
+      <span id="sandboxMethodBadge" class="order-status placed">UPI</span>
+    </div>
+    <p class="muted-text" style="margin-bottom:16px;">
+      Razorpay test sandbox · Amount payable: <strong id="sandboxAmountLabel">₹0</strong>
+    </p>
+    <div class="form-group">
+      <label class="form-label" for="sandboxRefInput" id="sandboxRefLabel">UPI ID</label>
+      <input type="text" id="sandboxRefInput" class="form-input" value="success@razorpay" required>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button type="button" id="sandboxCancelBtn" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="sandboxPayBtn" class="btn">Pay now</button>
+    </div>
+  </dialog>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="js/api.js"></script>
   <script src="js/main.js"></script>
   <script>
@@ -150,6 +169,13 @@
       const totalEl = document.getElementById("checkoutTotal");
       const feedback = document.getElementById("checkoutFeedback");
       const layout = document.getElementById("checkoutLayout");
+      const sandboxDialog = document.getElementById("sandboxPaymentDialog");
+      const sandboxMethodBadge = document.getElementById("sandboxMethodBadge");
+      const sandboxAmountLabel = document.getElementById("sandboxAmountLabel");
+      const sandboxRefLabel = document.getElementById("sandboxRefLabel");
+      const sandboxRefInput = document.getElementById("sandboxRefInput");
+      const sandboxCancelBtn = document.getElementById("sandboxCancelBtn");
+      const sandboxPayBtn = document.getElementById("sandboxPayBtn");
 
       let currentCart = { items: [], totalPrice: 0 };
 
@@ -184,6 +210,110 @@
           .join("");
       }
 
+      function renderConfirmation(result, fallbackMethod) {
+        const order = result.order || {};
+        const payment = result.payment || {};
+        layout.style.display = "none";
+        feedback.innerHTML = `
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Order Confirmed</h2>
+              <span class="order-status placed">${ShopEaseUI.escapeHtml(order.status || "Placed")}</span>
+            </div>
+            <p class="muted-text">
+              Your order has been placed and inventory has been updated.
+            </p>
+            <div class="summary-row">
+              <span>Order ID</span>
+              <span class="order-id">${ShopEaseUI.escapeHtml(order._id || "")}</span>
+            </div>
+            ${
+              payment.transactionId
+                ? `<div class="summary-row"><span>Transaction ID</span><span class="order-id">${ShopEaseUI.escapeHtml(payment.transactionId)}</span></div>`
+                : ""
+            }
+            <div class="summary-row">
+              <span>Payment Method</span>
+              <span>${ShopEaseUI.escapeHtml(order.paymentMethod || fallbackMethod)}</span>
+            </div>
+            <div class="summary-total">
+              <span>Total Amount</span>
+              <span>${ShopEaseUI.formatINR(order.totalAmount || currentCart.totalPrice)}</span>
+            </div>
+            <div class="hero-actions">
+              <a href="orders.html" class="btn">View order history</a>
+              <a href="products.html" class="btn btn-secondary">Continue shopping</a>
+            </div>
+          </div>
+        `;
+      }
+
+      function openSandboxPaymentModal(gatewayOrder, paymentMethod) {
+        return new Promise((resolve, reject) => {
+          sandboxMethodBadge.textContent = paymentMethod;
+          sandboxAmountLabel.textContent = ShopEaseUI.formatINR(gatewayOrder.amountRupees || currentCart.totalPrice);
+          sandboxRefLabel.textContent = paymentMethod === "UPI" ? "UPI ID" : "Card Number (Test)";
+          sandboxRefInput.value = paymentMethod === "UPI" ? "success@razorpay" : "4111 1111 1111 1111";
+
+          const cleanup = () => {
+            sandboxPayBtn.removeEventListener("click", onPay);
+            sandboxCancelBtn.removeEventListener("click", onCancel);
+          };
+
+          const onCancel = () => {
+            cleanup();
+            sandboxDialog.close();
+            reject(new Error("Payment cancelled by user."));
+          };
+
+          const onPay = () => {
+            cleanup();
+            sandboxDialog.close();
+            resolve({
+              razorpay_order_id: gatewayOrder.orderId,
+              razorpay_payment_id: `pay_sandbox_${Date.now()}`,
+              razorpay_signature: "sandbox_verified",
+              sandboxToken: gatewayOrder.sandboxToken,
+            });
+          };
+
+          sandboxPayBtn.addEventListener("click", onPay);
+          sandboxCancelBtn.addEventListener("click", onCancel);
+          sandboxDialog.showModal();
+        });
+      }
+
+      function openRazorpayPopup(gatewayOrder, paymentMethod, shippingAddress) {
+        return new Promise((resolve, reject) => {
+          if (typeof window.Razorpay !== "function") {
+            reject(new Error("Razorpay checkout script failed to load."));
+            return;
+          }
+          const user = ShopEaseAPI.getUser() || {};
+          const rzp = new window.Razorpay({
+            key: gatewayOrder.keyId,
+            amount: gatewayOrder.amount,
+            currency: gatewayOrder.currency || "INR",
+            name: "ShopEase",
+            description: `${paymentMethod} Order Payment`,
+            order_id: gatewayOrder.orderId,
+            prefill: {
+              name: user.name || "",
+              email: user.email || "",
+              contact: shippingAddress.phone || "",
+            },
+            handler: (response) => resolve(response),
+            modal: {
+              ondismiss: () => reject(new Error("Payment cancelled by user.")),
+            },
+          });
+          rzp.on("payment.failed", (resp) => {
+            reject(new Error(resp.error?.description || "Payment failed."));
+          });
+          rzp.open();
+        });
+      }
+
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         feedback.innerHTML = "";
@@ -198,44 +328,31 @@
           return;
         }
 
+        const shippingAddress = { address, city, phone };
         placeOrderBtn.disabled = true;
-        placeOrderBtn.textContent = "Placing order...";
+        placeOrderBtn.textContent = paymentMethod === "COD" ? "Placing order..." : "Initializing payment...";
 
         try {
-          const result = await ShopEaseAPI.createOrder({
-            shippingAddress: { address, city, phone },
-            paymentMethod,
-          });
+          let result;
+          if (paymentMethod === "COD") {
+            result = await ShopEaseAPI.createOrder({ shippingAddress, paymentMethod });
+          } else {
+            const gatewayOrder = await ShopEaseAPI.createPaymentOrder();
+            const paymentResponse =
+              gatewayOrder.mode === "razorpay"
+                ? await openRazorpayPopup(gatewayOrder, paymentMethod, shippingAddress)
+                : await openSandboxPaymentModal(gatewayOrder, paymentMethod);
+
+            placeOrderBtn.textContent = "Verifying payment...";
+            result = await ShopEaseAPI.verifyPayment({
+              ...paymentResponse,
+              shippingAddress,
+              paymentMethod,
+            });
+          }
+
           await ShopEaseUI.updateCartBadge();
-          const order = result.order || {};
-          layout.style.display = "none";
-          feedback.innerHTML = `
-            <div class="card">
-              <div class="card-header">
-                <h2 class="card-title">Order Confirmed</h2>
-                <span class="order-status placed">${ShopEaseUI.escapeHtml(order.status || "Placed")}</span>
-              </div>
-              <p class="muted-text">
-                Your order has been placed and inventory has been updated.
-              </p>
-              <div class="summary-row">
-                <span>Order ID</span>
-                <span class="order-id">${ShopEaseUI.escapeHtml(order._id || "")}</span>
-              </div>
-              <div class="summary-row">
-                <span>Payment Method</span>
-                <span>${ShopEaseUI.escapeHtml(order.paymentMethod || paymentMethod)}</span>
-              </div>
-              <div class="summary-total">
-                <span>Total Amount</span>
-                <span>${ShopEaseUI.formatINR(order.totalAmount || currentCart.totalPrice)}</span>
-              </div>
-              <div class="hero-actions">
-                <a href="orders.html" class="btn">View order history</a>
-                <a href="products.html" class="btn btn-secondary">Continue shopping</a>
-              </div>
-            </div>
-          `;
+          renderConfirmation(result, paymentMethod);
         } catch (err) {
           feedback.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(
             err.message || "Unable to place order."

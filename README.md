@@ -120,9 +120,9 @@ E-Commerce/
 - [x] **Product Image Upload (`Multer` + Local Storage):**
   - **Backend:** Installed `multer`, added `multipart/form-data` image upload support in product add/edit endpoints, and configured static `/uploads` serving.
   - **Frontend:** Added `<input type="file">` and live image preview in the product modal (`frontend/admin.html`, `frontend/js/admin.js`).
-- [ ] **Payment Gateway Integration (Razorpay / Stripe):**
-  - **Backend:** Use `backend/models/Payment.js` to implement `/api/payments/create-order` and `/api/payments/verify` endpoints with test API keys in `backend/.env`.
-  - **Frontend:** Trigger payment checkout popup on `UPI` / `Card` selection in `frontend/checkout.html` and place the order upon verification (keep `COD` direct).
+- [x] **Payment Gateway Integration (Razorpay + Sandbox Mode):**
+  - **Backend:** Implemented `/api/payments/create-order` and `/api/payments/verify` using `backend/models/Payment.js`, with Razorpay HMAC-SHA256 verification and automatic Sandbox mode fallback when keys are unset.
+  - **Frontend:** Added Razorpay checkout + Sandbox UPI/Card payment modal in `frontend/checkout.html` and `frontend/js/api.js` (keeping `COD` direct).
 - [ ] **Automated API Tests (`Jest` + `Supertest`):**
   - Install `jest` and `supertest` in `backend/` and add `npm test` coverage for Auth, Products, Cart, Orders, and Admin endpoints.
 - [ ] **Browser End-to-End Verification:**

@@ -920,6 +920,58 @@
       return { message: `User role updated to ${role}`, user };
     },
 
+    async createPaymentOrder() {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request("/payments/create-order", { method: "POST" });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const cart = getLocalCart();
+      if (!cart.items.length) throw new Error("Cart is empty");
+      return {
+        mode: "sandbox",
+        orderId: `local_pay_${Date.now()}`,
+        sandboxToken: "local-sandbox",
+        amount: Math.round(Number(cart.totalPrice || 0) * 100),
+        amountRupees: Number(cart.totalPrice || 0),
+        currency: "INR",
+      };
+    },
+
+    async verifyPayment(payload) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request("/payments/verify", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const orderRes = await this.createOrder({
+        shippingAddress: payload.shippingAddress,
+        paymentMethod: payload.paymentMethod,
+      });
+      return {
+        message: "Payment verified and order placed (local preview)",
+        order: orderRes.order,
+        payment: {
+          transactionId: payload.razorpay_payment_id,
+          paymentMethod: payload.paymentMethod,
+          status: "Success",
+        },
+      };
+    },
+
     logout() {
       this.clearAuth();
     },
