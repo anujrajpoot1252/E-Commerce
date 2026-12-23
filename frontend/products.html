@@ -191,6 +191,10 @@
         selectedProduct = product;
         modalCategory.textContent = product.category || "General";
         modalTitle.textContent = product.name;
+        modalImage.onerror = () => {
+          modalImage.onerror = null;
+          modalImage.src = ShopEaseUI.getCategoryFallback(product.category);
+        };
         modalImage.src = ShopEaseUI.getCategoryImage(product);
         modalImage.alt = product.name;
         modalDesc.textContent = product.description || "";
