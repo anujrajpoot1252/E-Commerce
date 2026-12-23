@@ -985,3 +985,4 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 
 .image-preview-wrap{display:flex;align-items:center;gap:12px;margin:8px 0 4px;padding:10px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-canvas)}
 .image-preview-img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border-strong);background:#fff}
+.topbar-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

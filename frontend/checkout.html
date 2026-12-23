@@ -140,19 +140,19 @@
     </div>
   </footer>
 
-  <dialog id="sandboxPaymentDialog" class="card" style="max-width:420px;width:92%;margin:auto;border:1px solid #e2e8f0;border-radius:14px;padding:24px;">
+  <dialog id="sandboxPaymentDialog" class="card payment-dialog">
     <div class="card-header">
       <h2 class="card-title">Complete Payment</h2>
       <span id="sandboxMethodBadge" class="order-status placed">UPI</span>
     </div>
-    <p class="muted-text" style="margin-bottom:16px;">
+    <p class="muted-text payment-dialog-sub">
       Razorpay test sandbox · Amount payable: <strong id="sandboxAmountLabel">₹0</strong>
     </p>
     <div class="form-group">
       <label class="form-label" for="sandboxRefInput" id="sandboxRefLabel">UPI ID</label>
       <input type="text" id="sandboxRefInput" class="form-input" value="success@razorpay" required>
     </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+    <div class="payment-dialog-actions">
       <button type="button" id="sandboxCancelBtn" class="btn btn-secondary">Cancel</button>
       <button type="button" id="sandboxPayBtn" class="btn">Pay now</button>
     </div>
