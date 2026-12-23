@@ -70,6 +70,10 @@
     els.productStock = document.getElementById("productStock");
     els.productCategory = document.getElementById("productCategory");
     els.productImage = document.getElementById("productImage");
+    els.productImageFile = document.getElementById("productImageFile");
+    els.productImagePreviewWrap = document.getElementById("productImagePreviewWrap");
+    els.productImagePreview = document.getElementById("productImagePreview");
+    els.clearImageFile = document.getElementById("clearImageFile");
     els.productFormError = document.getElementById("productFormError");
     els.orderDialog = document.getElementById("orderDialog");
     els.orderModalTitle = document.getElementById("orderModalTitle");
@@ -259,7 +263,8 @@
         const stockClass =
           stockNum === 0 ? "stock-out" : stockNum <= 5 ? "stock-low" : "stock-ok";
         const stockLabel = stockNum === 0 ? "Out of stock" : `${stockNum} in stock`;
-        const imgSrc = product.image || getCategoryFallbackImage(product.category);
+        const resolved = product.image && ShopEaseAPI.resolveImageUrl ? ShopEaseAPI.resolveImageUrl(product.image) : product.image;
+        const imgSrc = resolved || getCategoryFallbackImage(product.category);
 
         return `
           <tr>
@@ -434,8 +439,22 @@
     }
   }
 
+  function updateImagePreview(src) {
+    if (!els.productImagePreviewWrap || !els.productImagePreview) return;
+    const clean = String(src || "").trim();
+    if (!clean) {
+      els.productImagePreviewWrap.classList.add("hidden");
+      els.productImagePreview.removeAttribute("src");
+      return;
+    }
+    const resolved = ShopEaseAPI.resolveImageUrl ? ShopEaseAPI.resolveImageUrl(clean) : clean;
+    els.productImagePreview.src = resolved;
+    els.productImagePreviewWrap.classList.remove("hidden");
+  }
+
   function openProductModal(product = null) {
     els.productFormError.textContent = "";
+    if (els.productImageFile) els.productImageFile.value = "";
     if (product) {
       els.modalTitle.textContent = "Edit product";
       els.productId.value = product._id;
@@ -445,16 +464,20 @@
       els.productStock.value = product.stock ?? 0;
       els.productCategory.value = product.category || "";
       els.productImage.value = product.image || "";
+      updateImagePreview(product.image || "");
     } else {
       els.modalTitle.textContent = "Add product";
       els.productForm.reset();
       els.productId.value = "";
+      updateImagePreview("");
     }
     els.productDialog.showModal();
   }
 
   function closeProductModal() {
     els.productDialog.close();
+    if (els.productImageFile) els.productImageFile.value = "";
+    updateImagePreview("");
     els.productFormError.textContent = "";
   }
 
@@ -512,6 +535,34 @@
     els.closeModal.addEventListener("click", closeProductModal);
     els.cancelModal.addEventListener("click", closeProductModal);
 
+    if (els.productImageFile) {
+      els.productImageFile.addEventListener("change", () => {
+        const file = els.productImageFile.files && els.productImageFile.files[0];
+        if (!file) {
+          updateImagePreview(els.productImage.value);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => updateImagePreview(reader.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (els.productImage) {
+      els.productImage.addEventListener("input", () => {
+        if (!els.productImageFile || !els.productImageFile.files || !els.productImageFile.files.length) {
+          updateImagePreview(els.productImage.value);
+        }
+      });
+    }
+
+    if (els.clearImageFile) {
+      els.clearImageFile.addEventListener("click", () => {
+        if (els.productImageFile) els.productImageFile.value = "";
+        updateImagePreview(els.productImage.value);
+      });
+    }
+
     if (els.closeOrderModal) {
       els.closeOrderModal.addEventListener("click", () => els.orderDialog.close());
     }
@@ -552,15 +603,19 @@
       };
 
       const editId = els.productId.value.trim();
+      const imageFile =
+        els.productImageFile && els.productImageFile.files && els.productImageFile.files[0]
+          ? els.productImageFile.files[0]
+          : null;
       const saveBtn = els.productForm.querySelector('button[type="submit"]');
       saveBtn.disabled = true;
 
       try {
         if (editId) {
-          await ShopEaseAPI.updateProduct(editId, payload);
+          await ShopEaseAPI.updateProduct(editId, payload, imageFile);
           showNotice("Product updated");
         } else {
-          await ShopEaseAPI.createProduct(payload);
+          await ShopEaseAPI.createProduct(payload, imageFile);
           showNotice("Product added");
         }
         closeProductModal();

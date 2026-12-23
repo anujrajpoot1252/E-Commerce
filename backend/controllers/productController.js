@@ -46,6 +46,7 @@ const getProductById = async (req, res) => {
 const addProduct = async (req, res) => {
   try {
     const { name, description, price, category, stock, image } = req.body;
+    const resolvedImage = req.file ? `/uploads/${req.file.filename}` : (image ? String(image).trim() : '');
 
     if (!name || !description || !category || price === undefined || Number(price) < 0) {
       return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
@@ -62,7 +63,7 @@ const addProduct = async (req, res) => {
       price: Number(price),
       category: String(category).trim(),
       stock: parsedStock,
-      image: image ? String(image).trim() : ''
+      image: resolvedImage
     });
 
     await newProduct.save();
@@ -76,6 +77,7 @@ const addProduct = async (req, res) => {
 const updateProduct = async (req, res) => {
   try {
     const { name, description, price, category, stock, image } = req.body;
+    const resolvedImage = req.file ? `/uploads/${req.file.filename}` : (image ? String(image).trim() : '');
 
     if (!name || !description || !category || price === undefined || Number(price) < 0) {
       return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
@@ -94,7 +96,7 @@ const updateProduct = async (req, res) => {
         price: Number(price),
         category: String(category).trim(),
         stock: parsedStock,
-        image: image ? String(image).trim() : ''
+        image: resolvedImage
       },
       { new: true, runValidators: true }
     );

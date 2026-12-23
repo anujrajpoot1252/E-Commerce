@@ -117,9 +117,9 @@ E-Commerce/
 - Verified live REST endpoints end-to-end on port `5000` (`/`, `/api/products`, `/api/auth/login`, `/api/auth/me`, `/api/admin/stats`).
 
 ### Next Milestone (Team Roadmap & Pending Tasks)
-- [ ] **Product Image Upload (`Multer` + Local/Cloud Storage):**
-  - **Backend:** Install `multer` and add `multipart/form-data` image upload support in product add/edit endpoints, plus static `uploads/` serving.
-  - **Frontend:** Add `<input type="file">` and live image preview in the product modal (`frontend/admin.html`, `frontend/js/admin.js`).
+- [x] **Product Image Upload (`Multer` + Local Storage):**
+  - **Backend:** Installed `multer`, added `multipart/form-data` image upload support in product add/edit endpoints, and configured static `/uploads` serving.
+  - **Frontend:** Added `<input type="file">` and live image preview in the product modal (`frontend/admin.html`, `frontend/js/admin.js`).
 - [ ] **Payment Gateway Integration (Razorpay / Stripe):**
   - **Backend:** Use `backend/models/Payment.js` to implement `/api/payments/create-order` and `/api/payments/verify` endpoints with test API keys in `backend/.env`.
   - **Frontend:** Trigger payment checkout popup on `UPI` / `Card` selection in `frontend/checkout.html` and place the order upon verification (keep `COD` direct).

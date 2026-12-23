@@ -244,12 +244,22 @@
       }
     },
 
+    resolveImageUrl(imagePath) {
+      const value = String(imagePath || "").trim();
+      if (!value) return "";
+      if (value.startsWith("/uploads/") && API_ORIGIN) {
+        return `${API_ORIGIN}${value}`;
+      }
+      return value;
+    },
+
     async request(path, options = {}) {
       if (!API_BASE) {
         throw new Error("Backend API offline in public preview");
       }
+      const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
       const headers = {
-        "Content-Type": "application/json",
+        ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...(options.headers || {}),
       };
       const token = this.getToken();
@@ -678,19 +688,36 @@
       return { message: `Order status updated to ${status}`, order };
     },
 
-    async createProduct(productData) {
+    async createProduct(productData, imageFile = null) {
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
+          let body;
+          if (imageFile) {
+            body = new FormData();
+            Object.entries(productData).forEach(([k, v]) => body.append(k, v ?? ""));
+            body.append("imageFile", imageFile);
+          } else {
+            body = JSON.stringify(productData);
+          }
           return await this.request("/products", {
             method: "POST",
-            body: JSON.stringify(productData),
+            body,
           });
         } catch (err) {
           if (err.status) throw err;
           this.mode = "local";
         }
       }
+
+      const localImage = imageFile
+        ? await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => resolve(productData.image || "");
+            reader.readAsDataURL(imageFile);
+          })
+        : productData.image || "";
 
       const products = ensureLocalProducts();
       const newProduct = {
@@ -700,26 +727,43 @@
         price: Number(productData.price),
         category: productData.category,
         stock: Number(productData.stock || 0),
-        image: productData.image || "",
+        image: localImage,
       };
       products.unshift(newProduct);
       writeJSON(LOCAL_PRODUCTS_KEY, products);
       return { message: "Product added successfully", product: newProduct };
     },
 
-    async updateProduct(id, productData) {
+    async updateProduct(id, productData, imageFile = null) {
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
+          let body;
+          if (imageFile) {
+            body = new FormData();
+            Object.entries(productData).forEach(([k, v]) => body.append(k, v ?? ""));
+            body.append("imageFile", imageFile);
+          } else {
+            body = JSON.stringify(productData);
+          }
           return await this.request(`/products/${encodeURIComponent(id)}`, {
             method: "PUT",
-            body: JSON.stringify(productData),
+            body,
           });
         } catch (err) {
           if (err.status) throw err;
           this.mode = "local";
         }
       }
+
+      const localImage = imageFile
+        ? await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => resolve(productData.image || "");
+            reader.readAsDataURL(imageFile);
+          })
+        : productData.image || "";
 
       const products = ensureLocalProducts();
       const idx = products.findIndex((p) => p._id === id);
@@ -732,7 +776,7 @@
         price: Number(productData.price),
         category: productData.category,
         stock: Number(productData.stock || 0),
-        image: productData.image || "",
+        image: localImage,
       };
       writeJSON(LOCAL_PRODUCTS_KEY, products);
       return { message: "Product updated successfully", product: products[idx] };
