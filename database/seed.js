@@ -178,8 +178,20 @@ async function seedDatabase() {
     const insertedCategories = await Category.insertMany(categories);
     const insertedProducts = await Product.insertMany(products);
 
+    const ownerPassword = await bcrypt.hash("Owner@123", 10);
     const adminPassword = await bcrypt.hash("Admin@123", 10);
     const userPassword = await bcrypt.hash("User@123", 10);
+
+    await User.findOneAndUpdate(
+      { email: "owner@shopease.com" },
+      {
+        name: "ShopEase Owner",
+        email: "owner@shopease.com",
+        password: ownerPassword,
+        role: "owner",
+      },
+      { upsert: true, new: true }
+    );
 
     await User.findOneAndUpdate(
       { email: "admin@shopease.com" },
@@ -205,7 +217,7 @@ async function seedDatabase() {
 
     console.log(`Categories inserted: ${insertedCategories.length}`);
     console.log(`Products inserted: ${insertedProducts.length}`);
-    console.log("Test accounts ready: admin@shopease.com / Admin@123, user@shopease.com / User@123");
+    console.log("Test accounts ready: owner@shopease.com / Owner@123, admin@shopease.com / Admin@123, user@shopease.com / User@123");
     console.log("Database seeding completed.");
   } catch (error) {
     console.error("Database seeding failed:", error.message);

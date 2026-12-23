@@ -16,6 +16,13 @@
   const LOCAL_PRODUCTS_KEY = "shopease_local_products";
   const LOCAL_CART_KEY = "shopease_local_cart";
   const LOCAL_ORDERS_KEY = "shopease_local_orders";
+  const LOCAL_USERS_KEY = "shopease_local_users";
+
+  const SEED_USERS = [
+    { _id: "local-owner-1", name: "ShopEase Owner", email: "owner@shopease.com", role: "owner", createdAt: "2026-12-01T09:00:00.000Z" },
+    { _id: "local-admin-1", name: "ShopEase Admin", email: "admin@shopease.com", role: "admin", createdAt: "2026-12-01T09:05:00.000Z" },
+    { _id: "local-user-1", name: "Demo Customer", email: "user@shopease.com", role: "customer", createdAt: "2026-12-02T10:00:00.000Z" },
+  ];
 
   const SEED_PRODUCTS = [
     {
@@ -160,6 +167,15 @@
       writeJSON(LOCAL_PRODUCTS_KEY, items);
     }
     return items;
+  }
+
+  function ensureLocalUsers() {
+    let users = readJSON(LOCAL_USERS_KEY, null);
+    if (!Array.isArray(users) || users.length === 0) {
+      users = SEED_USERS.map((u) => ({ ...u }));
+      writeJSON(LOCAL_USERS_KEY, users);
+    }
+    return users;
   }
 
   function getLocalCart() {
@@ -537,7 +553,7 @@
           id: "local-user-1",
           name: email.split("@")[0],
           email,
-          role: email.startsWith("admin") ? "admin" : "customer",
+          role: email.startsWith("owner") ? "owner" : email.startsWith("admin") ? "admin" : "customer",
         };
         this.setAuth(demoUser, "local-preview-token");
         return { message: "Signed in (local preview)", user: demoUser, token: "local-preview-token" };
@@ -740,6 +756,124 @@
       if (next.length === products.length) throw new Error("Product not found");
       writeJSON(LOCAL_PRODUCTS_KEY, next);
       return { message: "Product deleted successfully" };
+    },
+
+    async getOwnerOverview() {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request("/owner/overview");
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const products = ensureLocalProducts();
+      const orders = readJSON(LOCAL_ORDERS_KEY, []);
+      const users = ensureLocalUsers();
+
+      const activeOrders = orders.filter((o) => o.status !== "Cancelled");
+      const deliveredOrders = orders.filter((o) => o.status === "Delivered");
+      const cancelledOrders = orders.filter((o) => o.status === "Cancelled");
+
+      const grossRevenue = activeOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+      const deliveredRevenue = deliveredOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+      const averageOrderValue = activeOrders.length > 0 ? Math.round(grossRevenue / activeOrders.length) : 0;
+      const fulfilmentRate = orders.length > 0 ? Math.round((deliveredOrders.length / orders.length) * 100) : 0;
+
+      const statusCounts = { Placed: 0, Processing: 0, Shipped: 0, Delivered: 0, Cancelled: 0 };
+      for (const o of orders) {
+        if (Object.prototype.hasOwnProperty.call(statusCounts, o.status)) {
+          statusCounts[o.status] += 1;
+        }
+      }
+
+      const categoryMap = new Map();
+      for (const p of products) {
+        const cat = p.category || "Uncategorized";
+        const entry = categoryMap.get(cat) || { category: cat, productCount: 0, totalStock: 0, inventoryValue: 0, lowStockCount: 0 };
+        entry.productCount += 1;
+        entry.totalStock += Number(p.stock || 0);
+        entry.inventoryValue += Number(p.price || 0) * Number(p.stock || 0);
+        if (Number(p.stock || 0) <= 5) entry.lowStockCount += 1;
+        categoryMap.set(cat, entry);
+      }
+
+      const roleCounts = { owner: 0, admin: 0, customer: 0 };
+      for (const u of users) {
+        const role = u.role || "customer";
+        roleCounts[role] = (roleCounts[role] || 0) + 1;
+      }
+
+      return {
+        metrics: {
+          grossRevenue,
+          deliveredRevenue,
+          averageOrderValue,
+          fulfilmentRate,
+          totalOrders: orders.length,
+          cancelledOrders: cancelledOrders.length,
+          totalProducts: products.length,
+          totalUsers: users.length,
+        },
+        roleCounts,
+        statusCounts,
+        categories: Array.from(categoryMap.values()).sort((a, b) => b.inventoryValue - a.inventoryValue),
+        topOrders: activeOrders.slice(0, 5),
+      };
+    },
+
+    async getOwnerUsers({ role = "", search = "" } = {}) {
+      const params = new URLSearchParams();
+      if (role && role !== "all") params.set("role", role);
+      if (search.trim()) params.set("search", search.trim());
+      const query = params.toString() ? `?${params.toString()}` : "";
+
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request(`/owner/users${query}`);
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      let users = ensureLocalUsers();
+      if (role && role !== "all") {
+        users = users.filter((u) => u.role === role);
+      }
+      const term = search.trim().toLowerCase();
+      if (term) {
+        users = users.filter(
+          (u) => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)
+        );
+      }
+      return users;
+    },
+
+    async updateUserRole(userId, role) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request(`/owner/users/${encodeURIComponent(userId)}/role`, {
+            method: "PATCH",
+            body: JSON.stringify({ role }),
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const users = ensureLocalUsers();
+      const user = users.find((u) => u._id === userId);
+      if (!user) throw new Error("User not found");
+      if (user.role === "owner") throw new Error("Cannot modify another owner account.");
+      user.role = role;
+      writeJSON(LOCAL_USERS_KEY, users);
+      return { message: `User role updated to ${role}`, user };
     },
 
     logout() {

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEase | Owner Panel</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <form id="ownerLogin" class="login-card">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <p class="eyebrow">ShopEase Executive Control</p>
+      <h1>Owner sign in</h1>
+      <p class="muted">Sign in with the ShopEase store owner account</p>
+      <label>Email<input id="email" type="email" required autocomplete="username" placeholder="owner@shopease.com"></label>
+      <label>Password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
+      <button class="primary-btn" type="submit">Sign in</button>
+      <p id="loginError" class="message error" role="alert"></p>
+      <a href="admin.html" class="back-link">Go to Admin panel</a>
+    </form>
+  </div>
+
+  <div id="dashboardView" class="app hidden">
+    <aside class="sidebar">
+      <a class="brand" href="owner.html">
+        <span class="brand-mark small" aria-hidden="true">S</span>
+        <span>ShopEase<small>Owner panel</small></span>
+      </a>
+      <p class="side-label">Executive</p>
+      <button class="side-link active" data-page="executive">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        </span>
+        <span>Executive</span>
+      </button>
+      <button class="side-link" data-page="team">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <span>Team &amp; Roles</span>
+      </button>
+      <button class="side-link" data-page="categories">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </span>
+        <span>Categories</span>
+      </button>
+
+      <div class="side-bottom">
+        <div class="admin-chip">
+          <span class="avatar" id="ownerAvatar" aria-hidden="true">O</span>
+          <span id="ownerName">Store Owner<small>Owner</small></span>
+        </div>
+        <button id="logoutBtn" class="logout-btn">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </span>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Owner governance</p>
+          <h1 id="pageTitle">Executive Overview</h1>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <a href="admin.html" class="store-link">Admin panel</a>
+          <a href="index.html" class="store-link">View store</a>
+        </div>
+      </header>
+      <div id="notice" class="notice" role="status"></div>
+
+      <section id="executivePage" class="page">
+        <div class="welcome">
+          <div>
+            <p class="eyebrow">Business health</p>
+            <h2>Revenue, fulfilment, and team</h2>
+            <p>Store-wide financial performance, order pipeline, and access governance</p>
+          </div>
+          <a href="admin.html" class="primary-btn">Open Admin operations</a>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Gross revenue</p>
+            </div>
+            <strong id="statGrossRevenue">—</strong>
+            <small>Active non-cancelled orders</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Delivered revenue</p>
+            </div>
+            <strong id="statDeliveredRevenue">—</strong>
+            <small>Completed &amp; settled orders</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Avg. order value</p>
+            </div>
+            <strong id="statAov">—</strong>
+            <small id="statFulfilment">Fulfilment rate: —</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-head">
+              <p>Accounts</p>
+            </div>
+            <strong id="statTotalUsers">—</strong>
+            <small id="statRoleSummary">—</small>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Order pipeline</h3>
+                <p>Live distribution across fulfilment stages</p>
+              </div>
+              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Orders</th>
+                  </tr>
+                </thead>
+                <tbody id="statusBreakdownTable"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Recent high-value orders</h3>
+                <p>Latest active customer orders</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="topOrdersTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="teamPage" class="page hidden">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Team &amp; Role Management</h3>
+              <p>Promote customers to Admin or revoke Admin access</p>
+            </div>
+            <div class="toolbar">
+              <input id="userSearch" class="search-input" type="search" placeholder="Search name or email">
+              <select id="roleFilter" class="select-input">
+                <option value="all">All roles</option>
+                <option value="owner">Owner</option>
+                <option value="admin">Admin</option>
+                <option value="customer">Customer</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Joined</th>
+                  <th>Access control</th>
+                </tr>
+              </thead>
+              <tbody id="usersTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="categoriesPage" class="page hidden">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Category Inventory Valuation</h3>
+              <p>Stock distribution and retail value by product category</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Products</th>
+                  <th>Total units</th>
+                  <th>Low-stock SKUs</th>
+                  <th>Inventory value</th>
+                </tr>
+              </thead>
+              <tbody id="categoriesTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/owner.js"></script>
+</body>
+</html>
