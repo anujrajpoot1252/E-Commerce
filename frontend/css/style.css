@@ -480,8 +480,9 @@ button:disabled, .btn:disabled, .btn-disabled {
 
 .product-thumb {
   width: 100%;
-  height: 132px;
+  height: 168px;
   object-fit: cover;
+  object-position: center;
   border-radius: 6px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
@@ -885,8 +886,33 @@ button:disabled, .btn:disabled, .btn-disabled {
 }
 
 .modal-image {
-  height: 180px;
+  height: 220px;
+  object-fit: contain;
   margin-bottom: 16px;
+}
+
+.payment-dialog {
+  max-width: 420px;
+  width: 92%;
+  margin: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.payment-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.payment-dialog-sub {
+  margin-bottom: 16px;
+}
+
+.payment-dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 
 .modal-desc {
