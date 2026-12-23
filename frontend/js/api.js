@@ -247,8 +247,9 @@
     resolveImageUrl(imagePath) {
       const value = String(imagePath || "").trim();
       if (!value) return "";
-      if (value.startsWith("/uploads/") && API_ORIGIN) {
-        return `${API_ORIGIN}${value}`;
+      if (/^\/?uploads\//i.test(value) && API_ORIGIN) {
+        const normalized = value.startsWith("/") ? value : `/${value}`;
+        return `${API_ORIGIN}${normalized}`;
       }
       return value;
     },
@@ -688,37 +689,40 @@
       return { message: `Order status updated to ${status}`, order };
     },
 
+    async _saveProduct(method, path, productData, imageFile) {
+      let body;
+      if (imageFile) {
+        body = new FormData();
+        Object.entries(productData).forEach(([k, v]) => body.append(k, v ?? ""));
+        body.append("imageFile", imageFile);
+      } else {
+        body = JSON.stringify(productData);
+      }
+      return this.request(path, { method, body });
+    },
+
+    async _readLocalImage(imageFile, fallbackUrl) {
+      if (!imageFile) return fallbackUrl || "";
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => resolve(fallbackUrl || "");
+        reader.readAsDataURL(imageFile);
+      });
+    },
+
     async createProduct(productData, imageFile = null) {
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
-          let body;
-          if (imageFile) {
-            body = new FormData();
-            Object.entries(productData).forEach(([k, v]) => body.append(k, v ?? ""));
-            body.append("imageFile", imageFile);
-          } else {
-            body = JSON.stringify(productData);
-          }
-          return await this.request("/products", {
-            method: "POST",
-            body,
-          });
+          return await this._saveProduct("POST", "/products", productData, imageFile);
         } catch (err) {
           if (err.status) throw err;
           this.mode = "local";
         }
       }
 
-      const localImage = imageFile
-        ? await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.onerror = () => resolve(productData.image || "");
-            reader.readAsDataURL(imageFile);
-          })
-        : productData.image || "";
-
+      const localImage = await this._readLocalImage(imageFile, productData.image);
       const products = ensureLocalProducts();
       const newProduct = {
         _id: `prod-${Date.now()}`,
@@ -738,33 +742,14 @@
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
-          let body;
-          if (imageFile) {
-            body = new FormData();
-            Object.entries(productData).forEach(([k, v]) => body.append(k, v ?? ""));
-            body.append("imageFile", imageFile);
-          } else {
-            body = JSON.stringify(productData);
-          }
-          return await this.request(`/products/${encodeURIComponent(id)}`, {
-            method: "PUT",
-            body,
-          });
+          return await this._saveProduct("PUT", `/products/${encodeURIComponent(id)}`, productData, imageFile);
         } catch (err) {
           if (err.status) throw err;
           this.mode = "local";
         }
       }
 
-      const localImage = imageFile
-        ? await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
-            reader.onerror = () => resolve(productData.image || "");
-            reader.readAsDataURL(imageFile);
-          })
-        : productData.image || "";
-
+      const localImage = await this._readLocalImage(imageFile, productData.image);
       const products = ensureLocalProducts();
       const idx = products.findIndex((p) => p._id === id);
       if (idx === -1) throw new Error("Product not found");

@@ -104,18 +104,22 @@
       }
     },
 
+    getCategoryFallback(category) {
+      const cat = String(category || "").toLowerCase();
+      if (cat === "electronics") return "images/cat-electronics.svg";
+      if (cat === "fashion") return "images/cat-fashion.svg";
+      if (cat === "accessories") return "images/cat-accessories.svg";
+      if (cat === "footwear") return "images/cat-footwear.svg";
+      return "images/cat-electronics.svg";
+    },
+
     getCategoryImage(product) {
       if (product.image) {
         return global.ShopEaseAPI && global.ShopEaseAPI.resolveImageUrl
           ? global.ShopEaseAPI.resolveImageUrl(product.image)
           : product.image;
       }
-      const cat = String(product.category || "").toLowerCase();
-      if (cat === "electronics") return "images/cat-electronics.svg";
-      if (cat === "fashion") return "images/cat-fashion.svg";
-      if (cat === "accessories") return "images/cat-accessories.svg";
-      if (cat === "footwear") return "images/cat-footwear.svg";
-      return "images/cat-electronics.svg";
+      return this.getCategoryFallback(product.category);
     },
 
     renderProductCard(product, { showDetailsButton = true } = {}) {
@@ -135,11 +139,12 @@
       const safeCat = this.escapeHtml(product.category || "General");
       const safeDesc = this.escapeHtml(product.description || "");
       const imgPath = this.escapeHtml(this.getCategoryImage(product));
+      const fallbackPath = this.escapeHtml(this.getCategoryFallback(product.category));
 
       return `
         <article class="product-card" data-product-id="${safeId}">
           <div>
-            <img class="product-thumb" src="${imgPath}" alt="${safeName}" loading="lazy">
+            <img class="product-thumb" src="${imgPath}" alt="${safeName}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackPath}'">
             <div class="product-meta">
               <span class="category-tag">${safeCat}</span>
               <span class="stock-label ${stockClass}">${stockText}</span>
