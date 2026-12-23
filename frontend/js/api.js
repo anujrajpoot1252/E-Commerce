@@ -33,7 +33,7 @@
       price: 2499,
       category: "Electronics",
       stock: 12,
-      image: "images/cat-electronics.svg",
+      image: "images/products/headphones.jpg",
     },
     {
       _id: "seed-2",
@@ -43,7 +43,7 @@
       price: 2999,
       category: "Electronics",
       stock: 8,
-      image: "images/cat-electronics.svg",
+      image: "images/products/smartwatch.jpg",
     },
     {
       _id: "seed-3",
@@ -53,7 +53,7 @@
       price: 899,
       category: "Electronics",
       stock: 15,
-      image: "images/cat-electronics.svg",
+      image: "images/products/gaming-mouse.jpg",
     },
     {
       _id: "seed-4",
@@ -63,7 +63,7 @@
       price: 3499,
       category: "Electronics",
       stock: 6,
-      image: "images/cat-electronics.svg",
+      image: "images/products/keyboard.jpg",
     },
     {
       _id: "seed-5",
@@ -73,7 +73,7 @@
       price: 499,
       category: "Fashion",
       stock: 25,
-      image: "images/cat-fashion.svg",
+      image: "images/products/tshirt.jpg",
     },
     {
       _id: "seed-6",
@@ -83,7 +83,7 @@
       price: 1899,
       category: "Fashion",
       stock: 10,
-      image: "images/cat-fashion.svg",
+      image: "images/products/denim-jacket.jpg",
     },
     {
       _id: "seed-7",
@@ -93,7 +93,7 @@
       price: 1299,
       category: "Fashion",
       stock: 14,
-      image: "images/cat-fashion.svg",
+      image: "images/products/chinos.jpg",
     },
     {
       _id: "seed-8",
@@ -103,7 +103,7 @@
       price: 799,
       category: "Accessories",
       stock: 20,
-      image: "images/cat-accessories.svg",
+      image: "images/products/wallet.jpg",
     },
     {
       _id: "seed-9",
@@ -113,7 +113,7 @@
       price: 1199,
       category: "Accessories",
       stock: 11,
-      image: "images/cat-accessories.svg",
+      image: "images/products/sunglasses.webp",
     },
     {
       _id: "seed-10",
@@ -123,7 +123,7 @@
       price: 1599,
       category: "Accessories",
       stock: 9,
-      image: "images/cat-accessories.svg",
+      image: "images/products/backpack.webp",
     },
     {
       _id: "seed-11",
@@ -133,7 +133,7 @@
       price: 2799,
       category: "Footwear",
       stock: 7,
-      image: "images/cat-footwear.svg",
+      image: "images/products/running-shoes.webp",
     },
     {
       _id: "seed-12",
@@ -143,7 +143,7 @@
       price: 1499,
       category: "Footwear",
       stock: 16,
-      image: "images/cat-footwear.svg",
+      image: "images/products/sneakers.webp",
     },
   ];
 
@@ -165,7 +165,19 @@
     if (!Array.isArray(items) || items.length === 0) {
       items = SEED_PRODUCTS.map((item) => ({ ...item }));
       writeJSON(LOCAL_PRODUCTS_KEY, items);
+      return items;
     }
+    const seedById = new Map(SEED_PRODUCTS.map((s) => [s._id, s]));
+    let changed = false;
+    items = items.map((item) => {
+      const seed = seedById.get(item._id);
+      if (seed && (!item.image || item.image.startsWith("images/cat-"))) {
+        changed = true;
+        return { ...item, image: seed.image };
+      }
+      return item;
+    });
+    if (changed) writeJSON(LOCAL_PRODUCTS_KEY, items);
     return items;
   }
 
