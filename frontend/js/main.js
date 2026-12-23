@@ -105,7 +105,11 @@
     },
 
     getCategoryImage(product) {
-      if (product.image) return product.image;
+      if (product.image) {
+        return global.ShopEaseAPI && global.ShopEaseAPI.resolveImageUrl
+          ? global.ShopEaseAPI.resolveImageUrl(product.image)
+          : product.image;
+      }
       const cat = String(product.category || "").toLowerCase();
       if (cat === "electronics") return "images/cat-electronics.svg";
       if (cat === "fashion") return "images/cat-fashion.svg";
