@@ -123,8 +123,8 @@ E-Commerce/
 - [x] **Payment Gateway Integration (Razorpay + Sandbox Mode):**
   - **Backend:** Implemented `/api/payments/create-order` and `/api/payments/verify` using `backend/models/Payment.js`, with Razorpay HMAC-SHA256 verification and automatic Sandbox mode fallback when keys are unset.
   - **Frontend:** Added Razorpay checkout + Sandbox UPI/Card payment modal in `frontend/checkout.html` and `frontend/js/api.js` (keeping `COD` direct).
-- [ ] **Automated API Tests (`Jest` + `Supertest`):**
-  - Install `jest` and `supertest` in `backend/` and add `npm test` coverage for Auth, Products, Cart, Orders, and Admin endpoints.
+- [x] **Automated API Tests (`Jest` + `Supertest`):**
+  - Installed `jest` and `supertest` in `backend/` and added `npm test` (`backend/tests/api.test.js`) covering Auth, Products, Cart, Sandbox Payments, Orders, Admin, and Owner endpoints.
 - [ ] **Browser End-to-End Verification:**
   - Open `frontend/` and `php/` on XAMPP / PHP local server and verify the full flow end-to-end (Signup/Login -> Cart -> Checkout/Payment -> Orders -> Admin Image Upload & Order Status).
 - [ ] **Cloud Deployment (Live Production):**
