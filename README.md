@@ -125,10 +125,11 @@ E-Commerce/
   - **Frontend:** Added Razorpay checkout + Sandbox UPI/Card payment modal in `frontend/checkout.html` and `frontend/js/api.js` (keeping `COD` direct).
 - [x] **Automated API Tests (`Jest` + `Supertest`):**
   - Installed `jest` and `supertest` in `backend/` and added `npm test` (`backend/tests/api.test.js`) covering Auth, Products, Cart, Sandbox Payments, Orders, Admin, and Owner endpoints.
-- [ ] **Browser End-to-End Verification:**
-  - Open `frontend/` and `php/` on XAMPP / PHP local server and verify the full flow end-to-end (Signup/Login -> Cart -> Checkout/Payment -> Orders -> Admin Image Upload & Order Status).
+- [x] **Browser End-to-End Verification:**
+  - Verified full flow on local PHP + Node.js servers (`localhost:8000` / `localhost:5000`): Storefront (`index.html`, `products.html`), Customer Login, Cart, UPI Sandbox Checkout (`Order Confirmed`), Order History & Cancel (`orders.html`), Admin Dashboard (`admin.html`), Owner Panel (`owner.html`), and PHP Services Portal (`php/index.php`).
 - [ ] **Cloud Deployment (Live Production):**
-  - Set up **MongoDB Atlas**, deploy `backend/` to **Render** (or Railway), and configure `SHOPEASE_API_ORIGIN` in `frontend/js/api.js` for live GitHub Pages integration.
+  - Added `render.yaml` blueprint for `backend/`.
+  - Remaining: Create MongoDB Atlas cluster, deploy `backend/` on Render using `render.yaml`, and set `SHOPEASE_API_ORIGIN` in `frontend/js/api.js` to the live Render URL.
 
 ---
 
