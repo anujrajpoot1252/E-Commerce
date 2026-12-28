@@ -127,9 +127,8 @@ E-Commerce/
   - Installed `jest` and `supertest` in `backend/` and added `npm test` (`backend/tests/api.test.js`) covering Auth, Products, Cart, Sandbox Payments, Orders, Admin, and Owner endpoints.
 - [x] **Browser End-to-End Verification:**
   - Verified full flow on local PHP + Node.js servers (`localhost:8000` / `localhost:5000`): Storefront (`index.html`, `products.html`), Customer Login, Cart, UPI Sandbox Checkout (`Order Confirmed`), Order History & Cancel (`orders.html`), Admin Dashboard (`admin.html`), Owner Panel (`owner.html`), and PHP Services Portal (`php/index.php`).
-- [ ] **Cloud Deployment (Live Production):**
-  - Deployed `backend/` Blueprint to Render (`https://shopease-backend-d36b.onrender.com`) and wired `PUBLIC_API_ORIGIN` in `frontend/js/api.js`.
-  - Remaining: Allow `0.0.0.0/0` in MongoDB Atlas Network Access, redeploy on Render, and seed the Atlas cluster.
+- [x] **Cloud Deployment (Live Production):**
+  - Deployed `backend/` Blueprint to Render (`https://shopease-backend-d36b.onrender.com`) connected to **MongoDB Atlas** (`0.0.0.0/0` Network Access configured), seeded Atlas (`node database/seed.js`), and wired `PUBLIC_API_ORIGIN` in `frontend/js/api.js` for live GitHub Pages integration.
 
 ---
 
