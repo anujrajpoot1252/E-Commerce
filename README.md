@@ -128,8 +128,8 @@ E-Commerce/
 - [x] **Browser End-to-End Verification:**
   - Verified full flow on local PHP + Node.js servers (`localhost:8000` / `localhost:5000`): Storefront (`index.html`, `products.html`), Customer Login, Cart, UPI Sandbox Checkout (`Order Confirmed`), Order History & Cancel (`orders.html`), Admin Dashboard (`admin.html`), Owner Panel (`owner.html`), and PHP Services Portal (`php/index.php`).
 - [ ] **Cloud Deployment (Live Production):**
-  - Added `render.yaml` blueprint for `backend/`.
-  - Remaining: Create MongoDB Atlas cluster, deploy `backend/` on Render using `render.yaml`, and set `SHOPEASE_API_ORIGIN` in `frontend/js/api.js` to the live Render URL.
+  - Deployed `backend/` Blueprint to Render (`https://shopease-backend-d36b.onrender.com`) and wired `PUBLIC_API_ORIGIN` in `frontend/js/api.js`.
+  - Remaining: Allow `0.0.0.0/0` in MongoDB Atlas Network Access, redeploy on Render, and seed the Atlas cluster.
 
 ---
 

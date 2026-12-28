@@ -9,7 +9,8 @@
     global.location && global.location.hostname ? global.location.hostname : "localhost";
   const isHttpsPublic =
     global.location && global.location.protocol === "https:" && hostname !== "localhost";
-  const API_ORIGIN = global.SHOPEASE_API_ORIGIN || (isHttpsPublic ? "" : `http://${hostname}:5000`);
+  const PUBLIC_API_ORIGIN = "https://shopease-backend-d36b.onrender.com";
+  const API_ORIGIN = global.SHOPEASE_API_ORIGIN || (isHttpsPublic ? PUBLIC_API_ORIGIN : `http://${hostname}:5000`);
   const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : "";
   const TOKEN_KEY = "shopease_token";
   const USER_KEY = "shopease_user";
