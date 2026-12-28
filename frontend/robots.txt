@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /owner.html
+Disallow: /cart.html
+Disallow: /checkout.html
+Disallow: /orders.html
+
+Sitemap: https://anujrajpoot1252.github.io/E-Commerce/sitemap.xml
