@@ -352,7 +352,8 @@
     },
 
     async getCart() {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
           return await this.request("/cart");
         } catch (err) {
@@ -365,11 +366,23 @@
     },
 
     async addToCart(productId, quantity = 1) {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
+          let targetId = productId;
+          if (String(productId).startsWith("seed-")) {
+            const localSeed = ensureLocalProducts().find((p) => p._id === productId);
+            if (localSeed) {
+              const liveProducts = await this.request("/products");
+              const match = Array.isArray(liveProducts)
+                ? liveProducts.find((p) => p.name === localSeed.name)
+                : null;
+              if (match && match._id) targetId = match._id;
+            }
+          }
           return await this.request("/cart/add", {
             method: "POST",
-            body: JSON.stringify({ productId, quantity }),
+            body: JSON.stringify({ productId: targetId, quantity }),
           });
         } catch (err) {
           if (err.status) throw err;
