@@ -1,4 +1,15 @@
 const Product = require('../models/Product');
+const { isCloudinaryConfigured, uploadToCloudinary } = require('../utils/cloudinary');
+
+async function resolveUploadedImage(req) {
+  if (req.file) {
+    if (isCloudinaryConfigured()) {
+      return uploadToCloudinary(req.file.path);
+    }
+    return `/uploads/${req.file.filename}`;
+  }
+  return req.body.image ? String(req.body.image).trim() : '';
+}
 
 // 1. Get all products (with optional search, category, and sort)
 const getProducts = async (req, res) => {
@@ -45,8 +56,8 @@ const getProductById = async (req, res) => {
 // 3. Add new product
 const addProduct = async (req, res) => {
   try {
-    const { name, description, price, category, stock, image } = req.body;
-    const resolvedImage = req.file ? `/uploads/${req.file.filename}` : (image ? String(image).trim() : '');
+    const { name, description, price, category, stock } = req.body;
+    const resolvedImage = await resolveUploadedImage(req);
 
     if (!name || !description || !category || price === undefined || Number(price) < 0) {
       return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
@@ -76,8 +87,8 @@ const addProduct = async (req, res) => {
 // 4. Update product
 const updateProduct = async (req, res) => {
   try {
-    const { name, description, price, category, stock, image } = req.body;
-    const resolvedImage = req.file ? `/uploads/${req.file.filename}` : (image ? String(image).trim() : '');
+    const { name, description, price, category, stock } = req.body;
+    const resolvedImage = await resolveUploadedImage(req);
 
     if (!name || !description || !category || price === undefined || Number(price) < 0) {
       return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
