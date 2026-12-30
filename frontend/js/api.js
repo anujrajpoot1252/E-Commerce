@@ -71,7 +71,7 @@
       name: "Casual Cotton T-Shirt",
       description:
         "220 GSM combed ring-spun cotton crew-neck tee in a relaxed tailored fit for daily wear.",
-      price: 1,
+      price: 499,
       category: "Fashion",
       stock: 25,
       image: "images/products/tshirt.jpg",
