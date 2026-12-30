@@ -132,6 +132,27 @@ E-Commerce/
 
 ---
 
+## Custom Domain Setup Guide (For Teammate)
+
+Backend (`https://shopease-backend-d36b.onrender.com`) already allows cross-origin requests (`cors()`) and connects to MongoDB Atlas, so connecting a custom domain only requires configuring **GitHub Pages + DNS + SEO**:
+
+1. **GitHub Pages Setup:**
+   - If deploying from your own GitHub repository, fork/push `main`, enable **Settings → Pages → Source: GitHub Actions**, and enter your domain (e.g., `akcollection.in`) under **Custom domain**.
+   - Add `frontend/CNAME` containing only your domain name (e.g., `akcollection.in`) so `.github/workflows/pages.yml` preserves it on every deploy.
+2. **GoDaddy / Registrar DNS Records:**
+   - Add **4 `A` records** for `@` pointing to GitHub Pages IPs:
+     - `185.199.108.153`
+     - `185.199.109.153`
+     - `185.199.110.153`
+     - `185.199.111.153`
+   - Add **1 `CNAME` record** for `www` pointing to `<your-github-username>.github.io`.
+   - Wait for DNS propagation, then enable **Enforce HTTPS** in GitHub Pages Settings.
+3. **Update SEO & Google Search Console:**
+   - Update canonical/OG URLs in `frontend/index.html`, `frontend/products.html`, `frontend/robots.txt`, and `frontend/sitemap.xml` to your custom domain.
+   - Verify the custom domain in **Google Search Console** (`HTML tag` or DNS `TXT`) and submit `sitemap.xml`.
+
+---
+
 ## Local Development
 
 - **Frontend Demo Server:** Run `php -S localhost:8000` to view the interactive test interface.
