@@ -107,8 +107,9 @@ E-Commerce/
 - Configured `.github/workflows/pages.yml` for automated GitHub Pages deployment of `frontend/`.
 
 ### Live Preview
-- **Storefront:** https://anujrajpoot1252.github.io/E-Commerce/
-- **Admin Dashboard:** https://anujrajpoot1252.github.io/E-Commerce/admin.html
+- **Storefront:** https://theakcollections.com/ (GitHub Pages: https://anujrajpoot1252.github.io/E-Commerce/)
+- **Admin Dashboard:** https://theakcollections.com/admin.html
+- **Owner Panel:** https://theakcollections.com/owner.html
 
 ### Phase 5: Local Environment, Database Seeding & API Verification (Completed)
 - Installed Node.js LTS, Git, and MongoDB Community Server locally.
