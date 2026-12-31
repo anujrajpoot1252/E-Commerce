@@ -46,6 +46,12 @@
         </span>
         <span>Orders</span>
       </button>
+      <button class="side-link" data-page="inquiries">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span>Inquiries</span>
+      </button>
       <div class="side-bottom">
         <div class="admin-chip">
           <span class="avatar" aria-hidden="true">A</span>
@@ -241,6 +247,43 @@
           </div>
         </div>
       </section>
+
+      <section id="inquiriesPage" class="page hidden">
+        <div class="section-toolbar">
+          <div>
+            <h2>B2B Inquiries &amp; Leads</h2>
+            <p>Track buyer quote requests and forward them to suppliers for commission</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-tools">
+            <input id="inquirySearch" type="search" placeholder="Search buyer, city, phone, or product">
+            <select id="inquiryFilter">
+              <option value="">All statuses</option>
+              <option>New</option>
+              <option>Contacted</option>
+              <option>Forwarded</option>
+              <option>Closed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Buyer</th>
+                  <th>Product</th>
+                  <th>Qty</th>
+                  <th>City</th>
+                  <th>Supplier</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="inquiriesTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -261,6 +304,22 @@
         <label>Stock<input id="productStock" type="number" min="0" step="1" required></label>
       </div>
       <label>Category<input id="productCategory" required placeholder="Electronics"></label>
+      <div class="form-grid">
+        <label>Listing Mode
+          <select id="productListingMode">
+            <option value="all">All (Inquiry + Supplier + Cart)</option>
+            <option value="inquiry">B2B Inquiry Only (IndiaMART style)</option>
+            <option value="affiliate">Supplier Link Only (Affiliate)</option>
+            <option value="dropship">Dropship Order + Inquiry</option>
+          </select>
+        </label>
+        <label>Min. Order Qty (MOQ)<input id="productMoq" type="number" min="1" step="1" value="1"></label>
+      </div>
+      <div class="form-grid">
+        <label>Supplier Name<input id="productSupplierName" placeholder="e.g. Bharat Wholesale"></label>
+        <label>Commission Rate<input id="productCommission" placeholder="e.g. 10% or ₹100"></label>
+      </div>
+      <label>Supplier / Affiliate URL<input id="productSupplierUrl" type="url" placeholder="https://www.indiamart.com/..."></label>
       <label>Upload product image<input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"></label>
       <label>Or image path / URL<input id="productImage" placeholder="images/cat-electronics.svg"></label>
       <div id="productImagePreviewWrap" class="image-preview-wrap hidden">

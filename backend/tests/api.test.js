@@ -7,6 +7,7 @@ const Product = require("../models/Product");
 const Cart = require("../models/Cart");
 const Order = require("../models/Order");
 const Payment = require("../models/Payment");
+const Inquiry = require("../models/Inquiry");
 
 describe("ShopEase REST API", () => {
   let customerToken = "";
@@ -14,6 +15,7 @@ describe("ShopEase REST API", () => {
   let ownerToken = "";
   let createdProductId = "";
   let createdOrderId = "";
+  let createdInquiryId = "";
   const tempEmail = `test_user_${Date.now()}@shopease.com`;
 
   beforeAll(async () => {
@@ -24,6 +26,9 @@ describe("ShopEase REST API", () => {
     if (createdOrderId) {
       await Payment.deleteMany({ order: createdOrderId });
       await Order.findByIdAndDelete(createdOrderId);
+    }
+    if (createdInquiryId) {
+      await Inquiry.findByIdAndDelete(createdInquiryId);
     }
     if (createdProductId) {
       await Product.findByIdAndDelete(createdProductId);
@@ -208,5 +213,35 @@ describe("ShopEase REST API", () => {
       .set("Authorization", `Bearer ${ownerToken}`);
     expect(ownerUsers.statusCode).toBe(200);
     expect(Array.isArray(ownerUsers.body)).toBe(true);
+  });
+
+  test("B2B Inquiry submission and admin lead management work", async () => {
+    const createInq = await request(app)
+      .post("/api/inquiries")
+      .send({
+        productId: createdProductId,
+        productName: "Jest Test Earbuds Pro",
+        buyerName: "Rahul Traders",
+        phone: "9876543210",
+        city: "Jaipur",
+        quantity: 25,
+        message: "Need bulk wholesale quote",
+      });
+    expect(createInq.statusCode).toBe(201);
+    expect(createInq.body.inquiry.status).toBe("New");
+    createdInquiryId = createInq.body.inquiry._id;
+
+    const listInq = await request(app)
+      .get("/api/inquiries")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(listInq.statusCode).toBe(200);
+    expect(listInq.body.some((i) => i._id === createdInquiryId)).toBe(true);
+
+    const patchInq = await request(app)
+      .patch(`/api/inquiries/${createdInquiryId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "Forwarded", notes: "Sent to supplier" });
+    expect(patchInq.statusCode).toBe(200);
+    expect(patchInq.body.inquiry.status).toBe("Forwarded");
   });
 });

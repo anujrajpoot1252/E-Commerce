@@ -233,6 +233,9 @@
         } else if (btn.dataset.action === "details") {
           const product = cachedProducts.find((p) => p._id === id);
           if (product) openModal(product);
+        } else if (btn.dataset.action === "inquiry") {
+          const product = cachedProducts.find((p) => p._id === id);
+          if (product) ShopEaseUI.openInquiryModal(product);
         }
       });
 

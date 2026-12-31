@@ -5,16 +5,19 @@
 
 (function () {
   const ORDER_STATUSES = ["Placed", "Processing", "Shipped", "Delivered", "Cancelled"];
+  const INQUIRY_STATUSES = ["New", "Contacted", "Forwarded", "Closed"];
 
   const PAGE_TITLES = {
     overview: "Overview",
     products: "Products",
     orders: "Orders",
+    inquiries: "B2B Inquiries",
   };
 
   const state = {
     products: [],
     orders: [],
+    inquiries: [],
     stats: {
       totalProducts: 0,
       totalOrders: 0,
@@ -43,6 +46,7 @@
       overview: document.getElementById("overviewPage"),
       products: document.getElementById("productsPage"),
       orders: document.getElementById("ordersPage"),
+      inquiries: document.getElementById("inquiriesPage"),
     };
     els.statProducts = document.getElementById("statProducts");
     els.statOrders = document.getElementById("statOrders");
@@ -56,6 +60,9 @@
     els.ordersTable = document.getElementById("ordersTable");
     els.orderSearch = document.getElementById("orderSearch");
     els.orderFilter = document.getElementById("orderFilter");
+    els.inquiriesTable = document.getElementById("inquiriesTable");
+    els.inquirySearch = document.getElementById("inquirySearch");
+    els.inquiryFilter = document.getElementById("inquiryFilter");
     els.quickAdd = document.getElementById("quickAdd");
     els.addProductBtn = document.getElementById("addProductBtn");
     els.productDialog = document.getElementById("productDialog");
@@ -69,6 +76,11 @@
     els.productPrice = document.getElementById("productPrice");
     els.productStock = document.getElementById("productStock");
     els.productCategory = document.getElementById("productCategory");
+    els.productListingMode = document.getElementById("productListingMode");
+    els.productMoq = document.getElementById("productMoq");
+    els.productSupplierName = document.getElementById("productSupplierName");
+    els.productCommission = document.getElementById("productCommission");
+    els.productSupplierUrl = document.getElementById("productSupplierUrl");
     els.productImage = document.getElementById("productImage");
     els.productImageFile = document.getElementById("productImageFile");
     els.productImagePreviewWrap = document.getElementById("productImagePreviewWrap");
@@ -413,21 +425,24 @@
 
   async function refreshDashboardData() {
     try {
-      const [stats, products, orders] = await Promise.all([
+      const [stats, products, orders, inquiries] = await Promise.all([
         ShopEaseAPI.getAdminStats(),
         ShopEaseAPI.getProducts(),
         ShopEaseAPI.getAllOrders(),
+        ShopEaseAPI.getInquiries().catch(() => []),
       ]);
 
       state.stats = stats;
       state.products = Array.isArray(products) ? products : [];
       state.orders = Array.isArray(orders) ? orders : [];
+      state.inquiries = Array.isArray(inquiries) ? inquiries : [];
 
       renderStats();
       renderRecentOrders();
       renderLowStock();
       renderProductsTable();
       renderOrdersTable();
+      renderInquiriesTable();
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
         ShopEaseAPI.logout();
@@ -437,6 +452,50 @@
       }
       showNotice(err.message || "Failed to load admin dashboard data.", "error");
     }
+  }
+
+  function renderInquiriesTable() {
+    if (!els.inquiriesTable) return;
+    const term = (els.inquirySearch?.value || "").trim().toLowerCase();
+    const statusFilter = els.inquiryFilter?.value || "";
+
+    const filtered = state.inquiries.filter((inq) => {
+      const matchesStatus = !statusFilter || inq.status === statusFilter;
+      const matchesSearch =
+        !term ||
+        String(inq.buyerName || "").toLowerCase().includes(term) ||
+        String(inq.phone || "").toLowerCase().includes(term) ||
+        String(inq.city || "").toLowerCase().includes(term) ||
+        String(inq.productName || "").toLowerCase().includes(term) ||
+        String(inq.supplierName || "").toLowerCase().includes(term);
+      return matchesStatus && matchesSearch;
+    });
+
+    if (!filtered.length) {
+      els.inquiriesTable.innerHTML = '<tr><td colspan="7" class="empty-cell">No B2B inquiries yet</td></tr>';
+      return;
+    }
+
+    els.inquiriesTable.innerHTML = filtered
+      .map((inq) => {
+        const options = INQUIRY_STATUSES.map(
+          (st) => `<option value="${st}" ${inq.status === st ? "selected" : ""}>${st}</option>`
+        ).join("");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(inq.buyerName)}</strong><br><small class="muted">${escapeHtml(inq.phone)}</small></td>
+            <td>${escapeHtml(inq.productName)}${inq.message ? `<br><small class="muted">${escapeHtml(inq.message)}</small>` : ""}</td>
+            <td>${Number(inq.quantity || 1)}</td>
+            <td>${escapeHtml(inq.city)}</td>
+            <td>${escapeHtml(inq.supplierName || "—")}</td>
+            <td>${escapeHtml(formatDate(inq.createdAt))}</td>
+            <td>
+              <select class="status-select" data-inquiry-id="${escapeHtml(inq._id)}">${options}</select>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
   }
 
   function updateImagePreview(src) {
@@ -463,12 +522,19 @@
       els.productPrice.value = product.price ?? "";
       els.productStock.value = product.stock ?? 0;
       els.productCategory.value = product.category || "";
+      if (els.productListingMode) els.productListingMode.value = product.listingMode || "all";
+      if (els.productMoq) els.productMoq.value = product.moq || 1;
+      if (els.productSupplierName) els.productSupplierName.value = product.supplierName || "";
+      if (els.productCommission) els.productCommission.value = product.commissionRate || "";
+      if (els.productSupplierUrl) els.productSupplierUrl.value = product.supplierUrl || "";
       els.productImage.value = product.image || "";
       updateImagePreview(product.image || "");
     } else {
       els.modalTitle.textContent = "Add product";
       els.productForm.reset();
       els.productId.value = "";
+      if (els.productListingMode) els.productListingMode.value = "all";
+      if (els.productMoq) els.productMoq.value = "1";
       updateImagePreview("");
     }
     els.productDialog.showModal();
@@ -529,6 +595,26 @@
     els.productSearch.addEventListener("input", renderProductsTable);
     els.orderSearch.addEventListener("input", renderOrdersTable);
     els.orderFilter.addEventListener("change", renderOrdersTable);
+    if (els.inquirySearch) els.inquirySearch.addEventListener("input", renderInquiriesTable);
+    if (els.inquiryFilter) els.inquiryFilter.addEventListener("change", renderInquiriesTable);
+    if (els.inquiriesTable) {
+      els.inquiriesTable.addEventListener("change", async (event) => {
+        const select = event.target.closest("select[data-inquiry-id]");
+        if (!select) return;
+        const id = select.dataset.inquiryId;
+        select.disabled = true;
+        try {
+          await ShopEaseAPI.updateInquiry(id, { status: select.value });
+          const target = state.inquiries.find((i) => i._id === id);
+          if (target) target.status = select.value;
+          showNotice(`Inquiry updated to ${select.value}`);
+        } catch (err) {
+          showNotice(err.message || "Failed to update inquiry", "error");
+        } finally {
+          select.disabled = false;
+        }
+      });
+    }
 
     els.quickAdd.addEventListener("click", () => openProductModal(null));
     els.addProductBtn.addEventListener("click", () => openProductModal(null));
@@ -599,6 +685,11 @@
         price: Number(els.productPrice.value),
         stock: Number(els.productStock.value),
         category: els.productCategory.value.trim(),
+        listingMode: els.productListingMode ? els.productListingMode.value : "all",
+        moq: els.productMoq ? Math.max(1, Number(els.productMoq.value || 1)) : 1,
+        supplierName: els.productSupplierName ? els.productSupplierName.value.trim() : "",
+        commissionRate: els.productCommission ? els.productCommission.value.trim() : "",
+        supplierUrl: els.productSupplierUrl ? els.productSupplierUrl.value.trim() : "",
         image: els.productImage.value.trim(),
       };
 

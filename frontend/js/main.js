@@ -140,6 +140,14 @@
       const safeDesc = this.escapeHtml(product.description || "");
       const imgPath = this.escapeHtml(this.getCategoryImage(product));
       const fallbackPath = this.escapeHtml(this.getCategoryFallback(product.category));
+      const moq = Math.max(1, Number(product.moq || 1));
+      const supplierName = product.supplierName ? this.escapeHtml(product.supplierName) : "";
+      const supplierUrl = product.supplierUrl && /^https?:\/\//i.test(product.supplierUrl)
+        ? this.escapeHtml(product.supplierUrl)
+        : "";
+      const mode = product.listingMode || "all";
+      const showInquiry = mode === "all" || mode === "inquiry";
+      const showCart = mode === "all" || mode === "dropship";
 
       return `
         <article class="product-card" data-product-id="${safeId}">
@@ -151,6 +159,11 @@
             </div>
             <h3 class="product-name">${safeName}</h3>
             <p class="product-desc">${safeDesc}</p>
+            ${
+              moq > 1 || supplierName
+                ? `<p class="b2b-meta">${moq > 1 ? `Min. Order: ${moq} units` : ""}${moq > 1 && supplierName ? " · " : ""}${supplierName ? `Supplier: ${supplierName}` : ""}</p>`
+                : ""
+            }
           </div>
           <div>
             <div class="product-price">${this.formatINR(product.price)}</div>
@@ -160,15 +173,123 @@
                   ? `<button type="button" class="btn-secondary btn-sm" data-action="details" data-id="${safeId}">Details</button>`
                   : ""
               }
-              <button type="button" class="btn-add" data-action="add" data-id="${safeId}" ${
-                stock <= 0 ? "disabled" : ""
-              }>
-                ${stock <= 0 ? "Out of stock" : "Add to cart"}
-              </button>
+              ${
+                showInquiry
+                  ? `<button type="button" class="btn-secondary btn-sm" data-action="inquiry" data-id="${safeId}">Send Inquiry</button>`
+                  : ""
+              }
+              ${
+                supplierUrl
+                  ? `<a class="btn-secondary btn-sm supplier-link-btn" href="${supplierUrl}" target="_blank" rel="noopener noreferrer">Supplier</a>`
+                  : ""
+              }
+              ${
+                showCart
+                  ? `<button type="button" class="btn-add" data-action="add" data-id="${safeId}" ${
+                      stock <= 0 ? "disabled" : ""
+                    }>
+                      ${stock <= 0 ? "Out of stock" : "Add to cart"}
+                    </button>`
+                  : ""
+              }
             </div>
           </div>
         </article>
       `;
+    },
+
+    openInquiryModal(product) {
+      let dialog = document.getElementById("b2bInquiryDialog");
+      if (!dialog) {
+        dialog = document.createElement("dialog");
+        dialog.id = "b2bInquiryDialog";
+        dialog.className = "card payment-dialog";
+        dialog.innerHTML = `
+          <div class="card-header">
+            <h2 class="card-title">Request Best Price / B2B Inquiry</h2>
+            <button type="button" class="btn-secondary btn-sm" id="inqCloseBtn">Close</button>
+          </div>
+          <p class="muted-text payment-dialog-sub" id="inqProductLabel"></p>
+          <form id="b2bInquiryForm">
+            <input type="hidden" id="inqProductId">
+            <input type="hidden" id="inqProductName">
+            <div class="form-group">
+              <label class="form-label" for="inqBuyerName">Your Name / Business</label>
+              <input id="inqBuyerName" class="form-input" required placeholder="Enter your name">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="inqPhone">Phone / WhatsApp</label>
+                <input id="inqPhone" class="form-input" type="tel" required minlength="10" placeholder="9876543210">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inqQty">Quantity</label>
+                <input id="inqQty" class="form-input" type="number" min="1" value="1" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="inqCity">City</label>
+                <input id="inqCity" class="form-input" required placeholder="New Delhi">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inqEmail">Email (Optional)</label>
+                <input id="inqEmail" class="form-input" type="email" placeholder="buyer@example.com">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="inqMessage">Requirement Notes (Optional)</label>
+              <textarea id="inqMessage" class="form-textarea" rows="2" placeholder="Bulk price, delivery timeline, or custom specs"></textarea>
+            </div>
+            <div class="payment-dialog-actions">
+              <button type="button" class="btn-secondary" id="inqCancelBtn">Cancel</button>
+              <button type="submit" class="btn" id="inqSubmitBtn">Send Inquiry</button>
+            </div>
+          </form>
+        `;
+        document.body.appendChild(dialog);
+
+        const close = () => dialog.close();
+        document.getElementById("inqCloseBtn").addEventListener("click", close);
+        document.getElementById("inqCancelBtn").addEventListener("click", close);
+        document.getElementById("b2bInquiryForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("inqSubmitBtn");
+          btn.disabled = true;
+          btn.textContent = "Sending...";
+          try {
+            await ShopEaseAPI.submitInquiry({
+              productId: document.getElementById("inqProductId").value || null,
+              productName: document.getElementById("inqProductName").value,
+              buyerName: document.getElementById("inqBuyerName").value.trim(),
+              phone: document.getElementById("inqPhone").value.trim(),
+              email: document.getElementById("inqEmail").value.trim(),
+              city: document.getElementById("inqCity").value.trim(),
+              quantity: Number(document.getElementById("inqQty").value || 1),
+              message: document.getElementById("inqMessage").value.trim(),
+            });
+            dialog.close();
+            ShopEaseUI.showToast("Inquiry sent! Our B2B team will contact you soon.", "success");
+          } catch (err) {
+            ShopEaseUI.showToast(err.message || "Could not send inquiry.", "error");
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Send Inquiry";
+          }
+        });
+      }
+
+      const user = ShopEaseAPI.getUser() || {};
+      const moq = Math.max(1, Number(product?.moq || 1));
+      document.getElementById("inqProductId").value = product?._id || "";
+      document.getElementById("inqProductName").value = product?.name || "General Product";
+      document.getElementById("inqProductLabel").textContent = `Product: ${product?.name || "Product"}${moq > 1 ? ` (MOQ: ${moq})` : ""}`;
+      document.getElementById("inqBuyerName").value = user.name || "";
+      document.getElementById("inqEmail").value = user.email || "";
+      document.getElementById("inqQty").value = String(moq);
+      document.getElementById("inqQty").min = String(moq);
+      document.getElementById("inqMessage").value = "";
+      dialog.showModal();
     },
 
     async handleAddToCart(productId, quantity = 1) {

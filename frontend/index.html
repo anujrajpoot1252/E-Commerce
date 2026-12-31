@@ -141,9 +141,14 @@
           .join("");
 
         grid.addEventListener("click", async (event) => {
-          const btn = event.target.closest('button[data-action="add"]');
+          const btn = event.target.closest("button[data-action]");
           if (!btn) return;
-          await ShopEaseUI.handleAddToCart(btn.dataset.id, 1);
+          if (btn.dataset.action === "add") {
+            await ShopEaseUI.handleAddToCart(btn.dataset.id, 1);
+          } else if (btn.dataset.action === "inquiry") {
+            const product = featured.find((p) => p._id === btn.dataset.id);
+            if (product) ShopEaseUI.openInquiryModal(product);
+          }
         });
       } catch (err) {
         grid.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;

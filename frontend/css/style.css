@@ -915,6 +915,23 @@ button:disabled, .btn:disabled, .btn-disabled {
   margin-top: 16px;
 }
 
+.b2b-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 6px;
+}
+
+.supplier-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.product-actions {
+  flex-wrap: wrap;
+}
+
 .modal-desc {
   color: var(--ink-secondary);
   font-size: 14px;
