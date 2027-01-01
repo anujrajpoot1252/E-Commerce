@@ -53,20 +53,6 @@ const getProductById = async (req, res) => {
   }
 };
 
-const ALLOWED_MODES = new Set(['all', 'inquiry', 'affiliate', 'dropship']);
-
-function parseB2BFields(body) {
-  const moq = Math.max(1, Number(body.moq) || 1);
-  const mode = ALLOWED_MODES.has(body.listingMode) ? body.listingMode : 'all';
-  return {
-    supplierName: body.supplierName ? String(body.supplierName).trim() : '',
-    supplierUrl: body.supplierUrl ? String(body.supplierUrl).trim() : '',
-    moq,
-    commissionRate: body.commissionRate ? String(body.commissionRate).trim() : '',
-    listingMode: mode
-  };
-}
-
 // 3. Add new product
 const addProduct = async (req, res) => {
   try {
@@ -88,8 +74,7 @@ const addProduct = async (req, res) => {
       price: Number(price),
       category: String(category).trim(),
       stock: parsedStock,
-      image: resolvedImage,
-      ...parseB2BFields(req.body)
+      image: resolvedImage
     });
 
     await newProduct.save();
@@ -122,8 +107,7 @@ const updateProduct = async (req, res) => {
         price: Number(price),
         category: String(category).trim(),
         stock: parsedStock,
-        image: resolvedImage,
-        ...parseB2BFields(req.body)
+        image: resolvedImage
       },
       { new: true, runValidators: true }
     );

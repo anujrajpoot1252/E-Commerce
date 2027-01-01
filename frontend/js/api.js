@@ -18,7 +18,6 @@
   const LOCAL_CART_KEY = "shopease_local_cart";
   const LOCAL_ORDERS_KEY = "shopease_local_orders";
   const LOCAL_USERS_KEY = "shopease_local_users";
-  const LOCAL_INQUIRIES_KEY = "shopease_local_inquiries";
 
   const SEED_USERS = [
     { _id: "local-owner-1", name: "ShopEase Owner", email: "owner@shopease.com", role: "owner", createdAt: "2026-12-01T09:00:00.000Z" },
@@ -759,11 +758,6 @@
         category: productData.category,
         stock: Number(productData.stock || 0),
         image: localImage,
-        supplierName: productData.supplierName || "",
-        supplierUrl: productData.supplierUrl || "",
-        moq: Math.max(1, Number(productData.moq) || 1),
-        commissionRate: productData.commissionRate || "",
-        listingMode: productData.listingMode || "all",
       };
       products.unshift(newProduct);
       writeJSON(LOCAL_PRODUCTS_KEY, products);
@@ -794,11 +788,6 @@
         category: productData.category,
         stock: Number(productData.stock || 0),
         image: localImage,
-        supplierName: productData.supplierName || "",
-        supplierUrl: productData.supplierUrl || "",
-        moq: Math.max(1, Number(productData.moq) || 1),
-        commissionRate: productData.commissionRate || "",
-        listingMode: productData.listingMode || "all",
       };
       writeJSON(LOCAL_PRODUCTS_KEY, products);
       return { message: "Product updated successfully", product: products[idx] };
@@ -992,65 +981,6 @@
           status: "Success",
         },
       };
-    },
-
-    async submitInquiry(payload) {
-      try {
-        return await this.request("/inquiries", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-      } catch (err) {
-        if (err.status) throw err;
-        this.mode = "local";
-        const list = readJSON(LOCAL_INQUIRIES_KEY, []);
-        const inquiry = {
-          _id: `inq-${Date.now()}`,
-          ...payload,
-          status: "New",
-          notes: "",
-          createdAt: new Date().toISOString(),
-        };
-        list.unshift(inquiry);
-        writeJSON(LOCAL_INQUIRIES_KEY, list);
-        return { message: "Inquiry saved (local preview).", inquiry };
-      }
-    },
-
-    async getInquiries(status = "") {
-      const query = status ? `?status=${encodeURIComponent(status)}` : "";
-      const token = this.getToken();
-      if (token && token !== "local-preview-token") {
-        try {
-          return await this.request(`/inquiries${query}`);
-        } catch (err) {
-          if (err.status) throw err;
-          this.mode = "local";
-        }
-      }
-      const list = readJSON(LOCAL_INQUIRIES_KEY, []);
-      return status ? list.filter((i) => i.status === status) : list;
-    },
-
-    async updateInquiry(id, payload) {
-      const token = this.getToken();
-      if (token && token !== "local-preview-token") {
-        try {
-          return await this.request(`/inquiries/${encodeURIComponent(id)}`, {
-            method: "PATCH",
-            body: JSON.stringify(payload),
-          });
-        } catch (err) {
-          if (err.status) throw err;
-          this.mode = "local";
-        }
-      }
-      const list = readJSON(LOCAL_INQUIRIES_KEY, []);
-      const idx = list.findIndex((i) => i._id === id);
-      if (idx === -1) throw new Error("Inquiry not found");
-      list[idx] = { ...list[idx], ...payload };
-      writeJSON(LOCAL_INQUIRIES_KEY, list);
-      return { message: "Inquiry updated", inquiry: list[idx] };
     },
 
     logout() {
