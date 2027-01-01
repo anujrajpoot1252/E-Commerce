@@ -69,6 +69,7 @@
     els.productPrice = document.getElementById("productPrice");
     els.productStock = document.getElementById("productStock");
     els.productCategory = document.getElementById("productCategory");
+    els.productSizes = document.getElementById("productSizes");
     els.productImage = document.getElementById("productImage");
     els.productImageFile = document.getElementById("productImageFile");
     els.productImagePreviewWrap = document.getElementById("productImagePreviewWrap");
@@ -389,7 +390,7 @@
                     .map(
                       (item) => `
                 <tr>
-                  <td><strong>${escapeHtml(item.name)}</strong></td>
+                  <td><strong>${escapeHtml(item.name)}</strong>${item.size ? ` <small class="muted">(Size: ${escapeHtml(item.size)})</small>` : ""}</td>
                   <td>${Number(item.quantity || 0)}</td>
                   <td>${escapeHtml(formatINR(item.price))}</td>
                   <td><strong>${escapeHtml(formatINR(Number(item.price || 0) * Number(item.quantity || 0)))}</strong></td>
@@ -501,6 +502,9 @@
       els.productPrice.value = product.price ?? "";
       els.productStock.value = product.stock ?? 0;
       els.productCategory.value = product.category || "";
+      if (els.productSizes) {
+        els.productSizes.value = Array.isArray(product.sizes) ? product.sizes.join(", ") : "";
+      }
       existingModalImages = Array.isArray(product.images) && product.images.length
         ? [...product.images]
         : product.image
@@ -648,6 +652,9 @@
         price: Number(els.productPrice.value),
         stock: Number(els.productStock.value),
         category: els.productCategory.value.trim(),
+        sizes: els.productSizes
+          ? els.productSizes.value.split(",").map((s) => s.trim()).filter(Boolean)
+          : [],
         image: mergedExisting[0] || "",
         images: mergedExisting,
       };

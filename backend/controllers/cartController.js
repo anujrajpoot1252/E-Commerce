@@ -22,7 +22,7 @@ const getCart = async (req, res) => {
 // 2. Add product to cart
 const addToCart = async (req, res) => {
   try {
-    const { productId, quantity = 1 } = req.body;
+    const { productId, quantity = 1, size = '' } = req.body;
     const userId = req.user.id;
 
     const requestedQty = Number(quantity);
@@ -36,6 +36,8 @@ const addToCart = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
+    const chosenSize = String(size || '').trim() || (Array.isArray(product.sizes) && product.sizes[0] ? product.sizes[0] : '');
+
     let cart = await Cart.findOne({ userId });
 
     if (!cart) {
@@ -45,12 +47,14 @@ const addToCart = async (req, res) => {
       // Create new cart
       cart = new Cart({
         userId,
-        items: [{ productId, quantity: requestedQty, price: product.price }],
+        items: [{ productId, quantity: requestedQty, price: product.price, size: chosenSize }],
         totalPrice: product.price * requestedQty
       });
     } else {
-      // Check if product already exists in cart
-      const itemIndex = cart.items.findIndex((item) => item.productId.toString() === productId);
+      // Check if product with same size already exists in cart
+      const itemIndex = cart.items.findIndex(
+        (item) => item.productId.toString() === productId && String(item.size || '') === chosenSize
+      );
       const nextQty = itemIndex > -1 ? cart.items[itemIndex].quantity + requestedQty : requestedQty;
 
       if (product.stock < nextQty) {
@@ -61,7 +65,7 @@ const addToCart = async (req, res) => {
         cart.items[itemIndex].quantity = nextQty;
         cart.items[itemIndex].price = product.price;
       } else {
-        cart.items.push({ productId, quantity: requestedQty, price: product.price });
+        cart.items.push({ productId, quantity: requestedQty, price: product.price, size: chosenSize });
       }
 
       cart.totalPrice = calculateTotal(cart.items);

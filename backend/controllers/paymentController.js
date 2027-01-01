@@ -148,6 +148,7 @@ const verifyPayment = async (req, res) => {
       name: item.productId.name,
       price: item.productId.price,
       quantity: item.quantity,
+      size: item.size || "",
     }));
 
     const order = new Order({

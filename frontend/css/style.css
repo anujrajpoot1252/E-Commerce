@@ -1135,3 +1135,13 @@ input,select,textarea{border:1px solid #ded8ee!important;border-radius:11px!impo
   object-fit: cover;
   border-radius: 6px;
 }
+
+.modal-size-select {
+  width: auto;
+  min-width: 120px;
+  padding: 6px 10px;
+}
+
+.summary-row.hidden {
+  display: none;
+}

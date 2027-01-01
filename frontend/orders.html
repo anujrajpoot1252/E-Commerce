@@ -97,7 +97,7 @@
                 .map(
                   (item) => `
                   <div class="order-item-line">
-                    <span>${ShopEaseUI.escapeHtml(item.name)} × ${Number(item.quantity || 1)}</span>
+                    <span>${ShopEaseUI.escapeHtml(item.name)}${item.size ? ` (Size: ${ShopEaseUI.escapeHtml(item.size)})` : ""} × ${Number(item.quantity || 1)}</span>
                     <span>${ShopEaseUI.formatINR(Number(item.price || 0) * Number(item.quantity || 1))}</span>
                   </div>
                 `

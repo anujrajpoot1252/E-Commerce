@@ -119,10 +119,12 @@ describe("ShopEase REST API", () => {
         stock: 6,
         image: "images/products/headphones.jpg",
         images: ["images/products/headphones.jpg", "images/products/smartwatch.jpg"],
+        sizes: ["S", "M", "L"],
       });
     expect(updateRes.statusCode).toBe(200);
     expect(updateRes.body.product.price).toBe(1099);
     expect(updateRes.body.product.images).toHaveLength(2);
+    expect(updateRes.body.product.sizes).toEqual(["S", "M", "L"]);
   });
 
   test("Cart, Sandbox Payment verification, and Order cancellation flow", async () => {

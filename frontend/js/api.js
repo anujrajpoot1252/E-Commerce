@@ -365,7 +365,7 @@
       return getLocalCart();
     },
 
-    async addToCart(productId, quantity = 1) {
+    async addToCart(productId, quantity = 1, size = "") {
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
@@ -382,7 +382,7 @@
           }
           return await this.request("/cart/add", {
             method: "POST",
-            body: JSON.stringify({ productId: targetId, quantity }),
+            body: JSON.stringify({ productId: targetId, quantity, size }),
           });
         } catch (err) {
           if (err.status) throw err;
@@ -394,8 +394,11 @@
       const product = products.find((p) => p._id === productId);
       if (!product) throw new Error("Product not found");
 
+      const chosenSize = String(size || "").trim() || (Array.isArray(product.sizes) && product.sizes[0] ? product.sizes[0] : "");
       const cart = getLocalCart();
-      const idx = cart.items.findIndex((i) => i.productId._id === productId);
+      const idx = cart.items.findIndex(
+        (i) => i.productId._id === productId && String(i.size || "") === chosenSize
+      );
       const nextQty = idx > -1 ? cart.items[idx].quantity + Number(quantity) : Number(quantity);
 
       if (product.stock < nextQty) {
@@ -405,7 +408,7 @@
       if (idx > -1) {
         cart.items[idx].quantity = nextQty;
       } else {
-        cart.items.push({ productId: product, quantity: Number(quantity), price: product.price });
+        cart.items.push({ productId: product, quantity: Number(quantity), price: product.price, size: chosenSize });
       }
 
       const updated = saveLocalCart(cart.items);
@@ -725,8 +728,8 @@
       if (files.length > 0) {
         body = new FormData();
         Object.entries(productData).forEach(([k, v]) => {
-          if (k === "images" && Array.isArray(v)) {
-            body.append("images", JSON.stringify(v));
+          if ((k === "images" || k === "sizes") && Array.isArray(v)) {
+            body.append(k, JSON.stringify(v));
           } else {
             body.append(k, v ?? "");
           }
@@ -784,6 +787,7 @@
         stock: Number(productData.stock || 0),
         image: localImage,
         images: localImages,
+        sizes: Array.isArray(productData.sizes) ? productData.sizes : [],
       };
       products.unshift(newProduct);
       writeJSON(LOCAL_PRODUCTS_KEY, products);
@@ -819,6 +823,7 @@
         stock: Number(productData.stock || 0),
         image: localImage,
         images: localImages,
+        sizes: Array.isArray(productData.sizes) ? productData.sizes : [],
       };
       writeJSON(LOCAL_PRODUCTS_KEY, products);
       return { message: "Product updated successfully", product: products[idx] };

@@ -104,6 +104,10 @@
         <span>Availability</span>
         <span id="modalStock">In stock</span>
       </div>
+      <div class="summary-row hidden" id="modalSizeRow">
+        <label for="modalSize">Select Size</label>
+        <select id="modalSize" class="form-input modal-size-select"></select>
+      </div>
 
       <div class="modal-actions">
         <div class="qty-input-box">
@@ -147,6 +151,8 @@
       const modalDesc = document.getElementById("modalDesc");
       const modalPrice = document.getElementById("modalPrice");
       const modalStock = document.getElementById("modalStock");
+      const modalSizeRow = document.getElementById("modalSizeRow");
+      const modalSize = document.getElementById("modalSize");
       const modalQty = document.getElementById("modalQty");
       const modalAddBtn = document.getElementById("modalAddBtn");
 
@@ -241,6 +247,18 @@
         modalQty.max = String(Math.max(stock, 1));
         modalQty.disabled = stock <= 0;
         modalAddBtn.disabled = stock <= 0;
+
+        const sizes = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
+        if (sizes.length > 0) {
+          modalSize.innerHTML = sizes
+            .map((sz) => `<option value="${ShopEaseUI.escapeHtml(sz)}">${ShopEaseUI.escapeHtml(sz)}</option>`)
+            .join("");
+          modalSizeRow.classList.remove("hidden");
+        } else {
+          modalSize.innerHTML = "";
+          modalSizeRow.classList.add("hidden");
+        }
+
         modal.classList.add("open");
         modal.setAttribute("aria-hidden", "false");
       }
@@ -294,7 +312,8 @@
       modalAddBtn.addEventListener("click", async () => {
         if (!selectedProduct) return;
         const qty = Math.max(1, Number(modalQty.value || 1));
-        const ok = await ShopEaseUI.handleAddToCart(selectedProduct._id, qty);
+        const size = modalSizeRow && !modalSizeRow.classList.contains("hidden") ? modalSize.value : "";
+        const ok = await ShopEaseUI.handleAddToCart(selectedProduct._id, qty, size);
         if (ok) closeModal();
       });
 

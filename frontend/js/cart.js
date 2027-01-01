@@ -55,7 +55,7 @@
         return `
           <div class="cart-row" data-product-id="${pid}">
             <div class="cart-item-info">
-              <div class="cart-item-title">${name}</div>
+              <div class="cart-item-title">${name}${item.size ? ` <span class="muted-text">(Size: ${ShopEaseUI.escapeHtml(item.size)})</span>` : ""}</div>
               <div class="cart-item-unit">${ShopEaseUI.formatINR(price)} each · In stock: ${stock}</div>
             </div>
 

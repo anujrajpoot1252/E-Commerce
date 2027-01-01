@@ -49,6 +49,21 @@ async function resolveUploadedImages(req) {
   };
 }
 
+function parseSizes(rawSizes) {
+  let list = [];
+  if (Array.isArray(rawSizes)) {
+    list = rawSizes;
+  } else if (typeof rawSizes === 'string' && rawSizes.trim()) {
+    try {
+      const parsed = JSON.parse(rawSizes);
+      list = Array.isArray(parsed) ? parsed : rawSizes.split(',');
+    } catch {
+      list = rawSizes.split(',');
+    }
+  }
+  return [...new Set(list.map((s) => String(s || '').trim()).filter(Boolean))].slice(0, 12);
+}
+
 // 1. Get all products (with optional search, category, and sort)
 const getProducts = async (req, res) => {
   try {
@@ -113,7 +128,8 @@ const addProduct = async (req, res) => {
       category: String(category).trim(),
       stock: parsedStock,
       image: resolvedImage,
-      images: resolvedImages
+      images: resolvedImages,
+      sizes: parseSizes(req.body.sizes)
     });
 
     await newProduct.save();
@@ -147,7 +163,8 @@ const updateProduct = async (req, res) => {
         category: String(category).trim(),
         stock: parsedStock,
         image: resolvedImage,
-        images: resolvedImages
+        images: resolvedImages,
+        sizes: parseSizes(req.body.sizes)
       },
       { new: true, runValidators: true }
     );

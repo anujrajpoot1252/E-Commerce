@@ -201,11 +201,12 @@
           .map((item) => {
             const prod = item.productId || {};
             const name = ShopEaseUI.escapeHtml(prod.name || "Product");
+            const sizeLabel = item.size ? ` (Size: ${ShopEaseUI.escapeHtml(item.size)})` : "";
             const qty = Number(item.quantity || 1);
             const subtotal = Number(item.price || prod.price || 0) * qty;
             return `
               <div class="summary-row">
-                <span>${name} × ${qty}</span>
+                <span>${name}${sizeLabel} × ${qty}</span>
                 <span>${ShopEaseUI.formatINR(subtotal)}</span>
               </div>
             `;

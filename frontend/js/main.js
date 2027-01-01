@@ -171,9 +171,9 @@
       `;
     },
 
-    async handleAddToCart(productId, quantity = 1) {
+    async handleAddToCart(productId, quantity = 1, size = "") {
       try {
-        await ShopEaseAPI.addToCart(productId, quantity);
+        await ShopEaseAPI.addToCart(productId, quantity, size);
         await this.updateCartBadge();
         this.showToast("Added to cart.", "success");
         return true;

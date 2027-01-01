@@ -15,7 +15,8 @@ const cartSchema = new mongoose.Schema(
           required: true
         },
         quantity: { type: Number, default: 1 },
-        price: { type: Number, required: true }
+        price: { type: Number, required: true },
+        size: { type: String, default: '' }
       }
     ],
     totalPrice: { type: Number, default: 0 }

@@ -28,7 +28,8 @@ const createOrder = async (req, res) => {
       productId: item.productId._id,
       name: item.productId.name,
       price: item.productId.price,
-      quantity: item.quantity
+      quantity: item.quantity,
+      size: item.size || ''
     }));
 
     // Save new order
