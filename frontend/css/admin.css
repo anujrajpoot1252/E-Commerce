@@ -983,6 +983,9 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-ser
 @media(max-width:850px){.sidebar{width:220px}.topbar{padding:18px 20px}.page{padding:20px}}
 @media(max-width:650px){.app{display:block}.sidebar{position:relative;width:100%;height:auto;padding:13px}.sidebar .brand{padding-bottom:12px}.side-label,.side-bottom{display:none}.sidebar .side-link{display:inline-flex;width:auto;margin:8px 3px 0}.topbar{padding:17px}.page{padding:15px}.welcome{padding:22px;border-radius:16px}.login-card{padding:26px}}
 
-.image-preview-wrap{display:flex;align-items:center;gap:12px;margin:8px 0 4px;padding:10px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-canvas)}
+.image-preview-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 4px;padding:10px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-canvas);flex-wrap:wrap}
+.image-preview-list{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.image-preview-item{position:relative;display:inline-flex}
 .image-preview-img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border-strong);background:#fff}
+.image-remove-btn{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;background:var(--danger-text);color:#fff;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .topbar-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

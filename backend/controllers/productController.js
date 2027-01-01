@@ -1,14 +1,52 @@
 const Product = require('../models/Product');
 const { isCloudinaryConfigured, uploadToCloudinary } = require('../utils/cloudinary');
 
-async function resolveUploadedImage(req) {
-  if (req.file) {
-    if (isCloudinaryConfigured()) {
-      return uploadToCloudinary(req.file.path);
-    }
-    return `/uploads/${req.file.filename}`;
+async function saveFileToStorage(file) {
+  if (isCloudinaryConfigured()) {
+    return uploadToCloudinary(file.path);
   }
-  return req.body.image ? String(req.body.image).trim() : '';
+  return `/uploads/${file.filename}`;
+}
+
+function parseImageList(rawImages, fallbackImage) {
+  let list = [];
+  if (Array.isArray(rawImages)) {
+    list = rawImages;
+  } else if (typeof rawImages === 'string' && rawImages.trim()) {
+    try {
+      const parsed = JSON.parse(rawImages);
+      list = Array.isArray(parsed) ? parsed : rawImages.split(',');
+    } catch {
+      list = rawImages.split(',');
+    }
+  }
+  const cleaned = list.map((item) => String(item || '').trim()).filter(Boolean);
+  const primary = fallbackImage ? String(fallbackImage).trim() : '';
+  if (primary && !cleaned.includes(primary)) {
+    cleaned.unshift(primary);
+  }
+  return cleaned;
+}
+
+async function resolveUploadedImages(req) {
+  const files = [];
+  if (req.file) files.push(req.file);
+  if (req.files) {
+    if (Array.isArray(req.files.imageFile)) files.push(...req.files.imageFile);
+    if (Array.isArray(req.files.imageFiles)) files.push(...req.files.imageFiles);
+  }
+
+  const uploadedUrls = [];
+  for (const file of files) {
+    uploadedUrls.push(await saveFileToStorage(file));
+  }
+
+  const existingUrls = parseImageList(req.body.images, req.body.image);
+  const combined = [...new Set([...uploadedUrls, ...existingUrls])].slice(0, 6);
+  return {
+    image: combined[0] || '',
+    images: combined
+  };
 }
 
 // 1. Get all products (with optional search, category, and sort)
@@ -57,7 +95,7 @@ const getProductById = async (req, res) => {
 const addProduct = async (req, res) => {
   try {
     const { name, description, price, category, stock } = req.body;
-    const resolvedImage = await resolveUploadedImage(req);
+    const { image: resolvedImage, images: resolvedImages } = await resolveUploadedImages(req);
 
     if (!name || !description || !category || price === undefined || Number(price) < 0) {
       return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
@@ -74,7 +112,8 @@ const addProduct = async (req, res) => {
       price: Number(price),
       category: String(category).trim(),
       stock: parsedStock,
-      image: resolvedImage
+      image: resolvedImage,
+      images: resolvedImages
     });
 
     await newProduct.save();
@@ -88,7 +127,7 @@ const addProduct = async (req, res) => {
 const updateProduct = async (req, res) => {
   try {
     const { name, description, price, category, stock } = req.body;
-    const resolvedImage = await resolveUploadedImage(req);
+    const { image: resolvedImage, images: resolvedImages } = await resolveUploadedImages(req);
 
     if (!name || !description || !category || price === undefined || Number(price) < 0) {
       return res.status(400).json({ message: 'Valid product name, description, category, and non-negative price are required' });
@@ -107,7 +146,8 @@ const updateProduct = async (req, res) => {
         price: Number(price),
         category: String(category).trim(),
         stock: parsedStock,
-        image: resolvedImage
+        image: resolvedImage,
+        images: resolvedImages
       },
       { new: true, runValidators: true }
     );

@@ -1104,3 +1104,34 @@ input,select,textarea{border:1px solid #ded8ee!important;border-radius:11px!impo
 .policy-list li + li {
   margin-top: 6px;
 }
+
+.modal-thumbs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -8px 0 14px;
+}
+
+.modal-thumbs.hidden {
+  display: none;
+}
+
+.modal-thumb-btn {
+  padding: 2px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.modal-thumb-btn.active {
+  border-color: var(--ink-primary);
+}
+
+.modal-thumb-btn img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+}

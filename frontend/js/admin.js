@@ -72,7 +72,7 @@
     els.productImage = document.getElementById("productImage");
     els.productImageFile = document.getElementById("productImageFile");
     els.productImagePreviewWrap = document.getElementById("productImagePreviewWrap");
-    els.productImagePreview = document.getElementById("productImagePreview");
+    els.productImagePreviewList = document.getElementById("productImagePreviewList");
     els.clearImageFile = document.getElementById("clearImageFile");
     els.productFormError = document.getElementById("productFormError");
     els.orderDialog = document.getElementById("orderDialog");
@@ -439,17 +439,55 @@
     }
   }
 
-  function updateImagePreview(src) {
-    if (!els.productImagePreviewWrap || !els.productImagePreview) return;
-    const clean = String(src || "").trim();
-    if (!clean) {
+  let existingModalImages = [];
+
+  function renderImagePreviews(newDataUrls = []) {
+    if (!els.productImagePreviewWrap || !els.productImagePreviewList) return;
+    const existingHtml = existingModalImages.map((src, idx) => {
+      const resolved = ShopEaseAPI.resolveImageUrl ? ShopEaseAPI.resolveImageUrl(src) : src;
+      return `
+        <div class="image-preview-item">
+          <img src="${escapeHtml(resolved)}" class="image-preview-img" alt="Saved photo ${idx + 1}">
+          <button type="button" class="image-remove-btn" data-remove-existing="${idx}" title="Remove photo">&times;</button>
+        </div>
+      `;
+    });
+    const manualUrl = (els.productImage?.value || "").trim();
+    const manualHtml =
+      manualUrl && !existingModalImages.includes(manualUrl)
+        ? `<div class="image-preview-item"><img src="${escapeHtml(ShopEaseAPI.resolveImageUrl ? ShopEaseAPI.resolveImageUrl(manualUrl) : manualUrl)}" class="image-preview-img" alt="URL preview"></div>`
+        : "";
+    const newHtml = newDataUrls.map(
+      (src, idx) => `<div class="image-preview-item"><img src="${escapeHtml(src)}" class="image-preview-img" alt="New upload ${idx + 1}"></div>`
+    );
+
+    const combined = [...existingHtml, manualHtml, ...newHtml].filter(Boolean);
+    if (!combined.length) {
       els.productImagePreviewWrap.classList.add("hidden");
-      els.productImagePreview.removeAttribute("src");
+      els.productImagePreviewList.innerHTML = "";
       return;
     }
-    const resolved = ShopEaseAPI.resolveImageUrl ? ShopEaseAPI.resolveImageUrl(clean) : clean;
-    els.productImagePreview.src = resolved;
+    els.productImagePreviewList.innerHTML = combined.join("");
     els.productImagePreviewWrap.classList.remove("hidden");
+  }
+
+  function refreshSelectedFilesPreview() {
+    const files = els.productImageFile && els.productImageFile.files ? Array.from(els.productImageFile.files).slice(0, 5) : [];
+    if (!files.length) {
+      renderImagePreviews([]);
+      return;
+    }
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((urls) => renderImagePreviews(urls.filter(Boolean)));
   }
 
   function openProductModal(product = null) {
@@ -463,13 +501,19 @@
       els.productPrice.value = product.price ?? "";
       els.productStock.value = product.stock ?? 0;
       els.productCategory.value = product.category || "";
-      els.productImage.value = product.image || "";
-      updateImagePreview(product.image || "");
+      existingModalImages = Array.isArray(product.images) && product.images.length
+        ? [...product.images]
+        : product.image
+          ? [product.image]
+          : [];
+      els.productImage.value = product.image || existingModalImages[0] || "";
+      renderImagePreviews([]);
     } else {
       els.modalTitle.textContent = "Add product";
       els.productForm.reset();
       els.productId.value = "";
-      updateImagePreview("");
+      existingModalImages = [];
+      renderImagePreviews([]);
     }
     els.productDialog.showModal();
   }
@@ -477,7 +521,8 @@
   function closeProductModal() {
     els.productDialog.close();
     if (els.productImageFile) els.productImageFile.value = "";
-    updateImagePreview("");
+    existingModalImages = [];
+    renderImagePreviews([]);
     els.productFormError.textContent = "";
   }
 
@@ -536,30 +581,30 @@
     els.cancelModal.addEventListener("click", closeProductModal);
 
     if (els.productImageFile) {
-      els.productImageFile.addEventListener("change", () => {
-        const file = els.productImageFile.files && els.productImageFile.files[0];
-        if (!file) {
-          updateImagePreview(els.productImage.value);
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => updateImagePreview(reader.result);
-        reader.readAsDataURL(file);
-      });
+      els.productImageFile.addEventListener("change", refreshSelectedFilesPreview);
     }
 
     if (els.productImage) {
-      els.productImage.addEventListener("input", () => {
-        if (!els.productImageFile || !els.productImageFile.files || !els.productImageFile.files.length) {
-          updateImagePreview(els.productImage.value);
+      els.productImage.addEventListener("input", refreshSelectedFilesPreview);
+    }
+
+    if (els.productImagePreviewList) {
+      els.productImagePreviewList.addEventListener("click", (event) => {
+        const removeBtn = event.target.closest("[data-remove-existing]");
+        if (!removeBtn) return;
+        const idx = Number(removeBtn.dataset.removeExisting);
+        existingModalImages.splice(idx, 1);
+        if (els.productImage.value && !existingModalImages.includes(els.productImage.value.trim())) {
+          els.productImage.value = existingModalImages[0] || "";
         }
+        refreshSelectedFilesPreview();
       });
     }
 
     if (els.clearImageFile) {
       els.clearImageFile.addEventListener("click", () => {
         if (els.productImageFile) els.productImageFile.value = "";
-        updateImagePreview(els.productImage.value);
+        refreshSelectedFilesPreview();
       });
     }
 
@@ -593,29 +638,34 @@
       event.preventDefault();
       els.productFormError.textContent = "";
 
+      const manualUrl = els.productImage.value.trim();
+      const mergedExisting = [...existingModalImages];
+      if (manualUrl && !mergedExisting.includes(manualUrl)) mergedExisting.unshift(manualUrl);
+
       const payload = {
         name: els.productName.value.trim(),
         description: els.productDescription.value.trim(),
         price: Number(els.productPrice.value),
         stock: Number(els.productStock.value),
         category: els.productCategory.value.trim(),
-        image: els.productImage.value.trim(),
+        image: mergedExisting[0] || "",
+        images: mergedExisting,
       };
 
       const editId = els.productId.value.trim();
-      const imageFile =
-        els.productImageFile && els.productImageFile.files && els.productImageFile.files[0]
-          ? els.productImageFile.files[0]
-          : null;
+      const imageFiles =
+        els.productImageFile && els.productImageFile.files && els.productImageFile.files.length
+          ? Array.from(els.productImageFile.files).slice(0, 5)
+          : [];
       const saveBtn = els.productForm.querySelector('button[type="submit"]');
       saveBtn.disabled = true;
 
       try {
         if (editId) {
-          await ShopEaseAPI.updateProduct(editId, payload, imageFile);
+          await ShopEaseAPI.updateProduct(editId, payload, imageFiles);
           showNotice("Product updated");
         } else {
-          await ShopEaseAPI.createProduct(payload, imageFile);
+          await ShopEaseAPI.createProduct(payload, imageFiles);
           showNotice("Product added");
         }
         closeProductModal();

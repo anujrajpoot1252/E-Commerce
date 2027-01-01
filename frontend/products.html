@@ -93,6 +93,7 @@
       </div>
 
       <img id="modalImage" class="product-thumb modal-image" src="" alt="">
+      <div id="modalThumbs" class="modal-thumbs hidden"></div>
       <p id="modalDesc" class="modal-desc"></p>
 
       <div class="summary-row summary-divider">
@@ -142,6 +143,7 @@
       const modalCategory = document.getElementById("modalCategory");
       const modalTitle = document.getElementById("modalTitle");
       const modalImage = document.getElementById("modalImage");
+      const modalThumbs = document.getElementById("modalThumbs");
       const modalDesc = document.getElementById("modalDesc");
       const modalPrice = document.getElementById("modalPrice");
       const modalStock = document.getElementById("modalStock");
@@ -201,12 +203,36 @@
         selectedProduct = product;
         modalCategory.textContent = product.category || "General";
         modalTitle.textContent = product.name;
+        const fallbackSrc = ShopEaseUI.getCategoryFallback(product.category);
+        const rawList = Array.isArray(product.images) && product.images.length
+          ? product.images
+          : product.image
+            ? [product.image]
+            : [];
+        const gallery = rawList
+          .map((src) => (ShopEaseAPI.resolveImageUrl ? ShopEaseAPI.resolveImageUrl(src) : src))
+          .filter(Boolean);
+        const primarySrc = gallery[0] || fallbackSrc;
+
         modalImage.onerror = () => {
           modalImage.onerror = null;
-          modalImage.src = ShopEaseUI.getCategoryFallback(product.category);
+          modalImage.src = fallbackSrc;
         };
-        modalImage.src = ShopEaseUI.getCategoryImage(product);
+        modalImage.src = primarySrc;
         modalImage.alt = product.name;
+
+        if (gallery.length > 1) {
+          modalThumbs.innerHTML = gallery
+            .map(
+              (src, idx) =>
+                `<button type="button" class="modal-thumb-btn${idx === 0 ? " active" : ""}" data-thumb-src="${ShopEaseUI.escapeHtml(src)}"><img src="${ShopEaseUI.escapeHtml(src)}" alt="Photo ${idx + 1}" onerror="this.onerror=null;this.src='${ShopEaseUI.escapeHtml(fallbackSrc)}'"></button>`
+            )
+            .join("");
+          modalThumbs.classList.remove("hidden");
+        } else {
+          modalThumbs.innerHTML = "";
+          modalThumbs.classList.add("hidden");
+        }
         modalDesc.textContent = product.description || "";
         modalPrice.textContent = ShopEaseUI.formatINR(product.price);
         const stock = Number(product.stock || 0);
@@ -254,6 +280,15 @@
       closeModalBtn.addEventListener("click", closeModal);
       modal.addEventListener("click", (event) => {
         if (event.target === modal) closeModal();
+      });
+
+      modalThumbs.addEventListener("click", (event) => {
+        const thumbBtn = event.target.closest(".modal-thumb-btn[data-thumb-src]");
+        if (!thumbBtn) return;
+        modalImage.src = thumbBtn.dataset.thumbSrc;
+        modalThumbs.querySelectorAll(".modal-thumb-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn === thumbBtn);
+        });
       });
 
       modalAddBtn.addEventListener("click", async () => {

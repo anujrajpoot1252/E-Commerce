@@ -715,40 +715,65 @@
       return { message: `Order status updated to ${status}`, order };
     },
 
-    async _saveProduct(method, path, productData, imageFile) {
+    async _saveProduct(method, path, productData, imageFiles) {
+      const files = Array.isArray(imageFiles)
+        ? imageFiles.filter(Boolean)
+        : imageFiles
+          ? [imageFiles]
+          : [];
       let body;
-      if (imageFile) {
+      if (files.length > 0) {
         body = new FormData();
-        Object.entries(productData).forEach(([k, v]) => body.append(k, v ?? ""));
-        body.append("imageFile", imageFile);
+        Object.entries(productData).forEach(([k, v]) => {
+          if (k === "images" && Array.isArray(v)) {
+            body.append("images", JSON.stringify(v));
+          } else {
+            body.append(k, v ?? "");
+          }
+        });
+        files.slice(0, 5).forEach((file) => body.append("imageFiles", file));
       } else {
         body = JSON.stringify(productData);
       }
       return this.request(path, { method, body });
     },
 
-    async _readLocalImage(imageFile, fallbackUrl) {
-      if (!imageFile) return fallbackUrl || "";
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => resolve(fallbackUrl || "");
-        reader.readAsDataURL(imageFile);
-      });
+    async _readLocalImages(imageFiles, fallbackList, fallbackUrl) {
+      const files = Array.isArray(imageFiles)
+        ? imageFiles.filter(Boolean)
+        : imageFiles
+          ? [imageFiles]
+          : [];
+      const readOne = (file) =>
+        new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => resolve("");
+          reader.readAsDataURL(file);
+        });
+      const uploaded = (await Promise.all(files.slice(0, 5).map(readOne))).filter(Boolean);
+      const existing = Array.isArray(fallbackList) ? fallbackList.filter(Boolean) : [];
+      if (fallbackUrl && !existing.includes(fallbackUrl)) existing.unshift(fallbackUrl);
+      const combined = [...new Set([...uploaded, ...existing])].slice(0, 6);
+      return { image: combined[0] || "", images: combined };
     },
 
-    async createProduct(productData, imageFile = null) {
+    async createProduct(productData, imageFiles = null) {
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
-          return await this._saveProduct("POST", "/products", productData, imageFile);
+          return await this._saveProduct("POST", "/products", productData, imageFiles);
         } catch (err) {
           if (err.status) throw err;
           this.mode = "local";
         }
       }
 
-      const localImage = await this._readLocalImage(imageFile, productData.image);
+      const { image: localImage, images: localImages } = await this._readLocalImages(
+        imageFiles,
+        productData.images,
+        productData.image
+      );
       const products = ensureLocalProducts();
       const newProduct = {
         _id: `prod-${Date.now()}`,
@@ -758,24 +783,29 @@
         category: productData.category,
         stock: Number(productData.stock || 0),
         image: localImage,
+        images: localImages,
       };
       products.unshift(newProduct);
       writeJSON(LOCAL_PRODUCTS_KEY, products);
       return { message: "Product added successfully", product: newProduct };
     },
 
-    async updateProduct(id, productData, imageFile = null) {
+    async updateProduct(id, productData, imageFiles = null) {
       const token = this.getToken();
       if (token && token !== "local-preview-token") {
         try {
-          return await this._saveProduct("PUT", `/products/${encodeURIComponent(id)}`, productData, imageFile);
+          return await this._saveProduct("PUT", `/products/${encodeURIComponent(id)}`, productData, imageFiles);
         } catch (err) {
           if (err.status) throw err;
           this.mode = "local";
         }
       }
 
-      const localImage = await this._readLocalImage(imageFile, productData.image);
+      const { image: localImage, images: localImages } = await this._readLocalImages(
+        imageFiles,
+        productData.images,
+        productData.image
+      );
       const products = ensureLocalProducts();
       const idx = products.findIndex((p) => p._id === id);
       if (idx === -1) throw new Error("Product not found");
@@ -788,6 +818,7 @@
         category: productData.category,
         stock: Number(productData.stock || 0),
         image: localImage,
+        images: localImages,
       };
       writeJSON(LOCAL_PRODUCTS_KEY, products);
       return { message: "Product updated successfully", product: products[idx] };

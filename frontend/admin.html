@@ -261,11 +261,11 @@
         <label>Stock<input id="productStock" type="number" min="0" step="1" required></label>
       </div>
       <label>Category<input id="productCategory" required placeholder="Electronics"></label>
-      <label>Upload product image<input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"></label>
-      <label>Or image path / URL<input id="productImage" placeholder="images/cat-electronics.svg"></label>
+      <label>Upload product photos (up to 5)<input id="productImageFile" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"></label>
+      <label>Or primary image path / URL<input id="productImage" placeholder="images/cat-electronics.svg"></label>
       <div id="productImagePreviewWrap" class="image-preview-wrap hidden">
-        <img id="productImagePreview" class="image-preview-img" alt="Product preview">
-        <button type="button" class="secondary-btn" id="clearImageFile">Clear file</button>
+        <div id="productImagePreviewList" class="image-preview-list"></div>
+        <button type="button" class="secondary-btn" id="clearImageFile">Clear files</button>
       </div>
       <div class="modal-actions">
         <button type="button" class="secondary-btn" id="cancelModal">Cancel</button>

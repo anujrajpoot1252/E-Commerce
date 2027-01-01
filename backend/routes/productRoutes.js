@@ -15,9 +15,14 @@ const {
 router.get('/', getProducts);
 router.get('/:id', getProductById);
 
+const productUploadFields = uploadProductImage.fields([
+  { name: 'imageFile', maxCount: 1 },
+  { name: 'imageFiles', maxCount: 5 }
+]);
+
 // Admin product management routes
-router.post('/', authMiddleware, adminMiddleware, uploadProductImage.single('imageFile'), addProduct);
-router.put('/:id', authMiddleware, adminMiddleware, uploadProductImage.single('imageFile'), updateProduct);
+router.post('/', authMiddleware, adminMiddleware, productUploadFields, addProduct);
+router.put('/:id', authMiddleware, adminMiddleware, productUploadFields, updateProduct);
 router.delete('/:id', authMiddleware, adminMiddleware, deleteProduct);
 
 module.exports = router;
