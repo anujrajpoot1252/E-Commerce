@@ -1145,3 +1145,27 @@ input,select,textarea{border:1px solid #ded8ee!important;border-radius:11px!impo
 .summary-row.hidden {
   display: none;
 }
+
+.order-tracker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.tracker-step {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-color);
+}
+
+.tracker-step.done {
+  background: #ecfdf5;
+  color: #166534;
+  border-color: #bbf7d0;
+}

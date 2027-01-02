@@ -103,7 +103,7 @@
             </div>
           </div>
 
-          <button type="submit" id="placeOrderBtn" class="btn-block">Place order</button>
+          <button type="submit" id="placeOrderBtn" class="btn-block">Confirm &amp; Place Order</button>
         </form>
       </section>
 
@@ -379,7 +379,7 @@
             err.message || "Unable to place order."
           )}</div>`;
           placeOrderBtn.disabled = false;
-          placeOrderBtn.textContent = "Place order";
+          placeOrderBtn.textContent = "Confirm & Place Order";
         }
       });
 
@@ -389,6 +389,11 @@
           currentCart = await ShopEaseAPI.getCart();
           renderSummary();
         } catch (err) {
+          if (err && err.status === 401) {
+            itemsList.innerHTML = `<div class="alert alert-info">Please <a href="login.html" class="text-link">sign in</a> to complete your order.</div>`;
+            placeOrderBtn.disabled = true;
+            return;
+          }
           itemsList.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;
         }
       });

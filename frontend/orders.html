@@ -123,8 +123,20 @@
             .map((order) => {
               const status = order.status || "Placed";
               const isCancelled = status.toLowerCase() === "cancelled";
+              const canCancel = status === "Placed" || status === "Processing";
               const canReturn = status === "Delivered";
               const rr = order.returnRequest;
+              const steps = ["Placed", "Processing", "Shipped", "Delivered"];
+              const activeIdx = steps.indexOf(status);
+              const trackerMarkup =
+                !isCancelled && activeIdx > -1
+                  ? `<div class="order-tracker">${steps
+                      .map(
+                        (step, idx) =>
+                          `<span class="tracker-step${idx <= activeIdx ? " done" : ""}">${step === "Processing" ? "Confirmed" : step}</span>`
+                      )
+                      .join("")}</div>`
+                  : "";
               const createdAt = order.createdAt
                 ? new Date(order.createdAt).toLocaleString("en-IN", {
                     dateStyle: "medium",
@@ -157,6 +169,8 @@
               )}</span>
                   </div>
 
+                  ${trackerMarkup}
+
                   <div class="order-items-list">${itemsMarkup}</div>
 
                   ${
@@ -184,11 +198,15 @@
                       order.totalAmount
                     )}</strong>
                     ${
-                      canReturn
-                        ? `<button type="button" class="btn-secondary btn-sm" data-action="return" data-id="${ShopEaseUI.escapeHtml(
+                      canCancel
+                        ? `<button type="button" class="btn-danger btn-sm" data-action="cancel" data-id="${ShopEaseUI.escapeHtml(
                             order._id
-                          )}">Return / Replace</button>`
-                        : ""
+                          )}">Cancel Order</button>`
+                        : canReturn
+                          ? `<button type="button" class="btn-secondary btn-sm" data-action="return" data-id="${ShopEaseUI.escapeHtml(
+                              order._id
+                            )}">Return / Replace</button>`
+                          : ""
                     }
                   </div>
                 </article>
@@ -244,6 +262,21 @@
           returnReasonInput.value = "";
           returnVideoInput.value = "";
           returnDialog.showModal();
+          return;
+        }
+
+        if (action !== "cancel") return;
+        if (!window.confirm("Are you sure you want to cancel this order?")) return;
+        btn.disabled = true;
+        btn.textContent = "Cancelling...";
+        try {
+          await ShopEaseAPI.cancelOrder(btn.dataset.id);
+          ShopEaseUI.showToast("Order cancelled and stock restored.", "info");
+          await loadOrders();
+        } catch (err) {
+          ShopEaseUI.showToast(err.message || "Unable to cancel order.", "error");
+          btn.disabled = false;
+          btn.textContent = "Cancel Order";
         }
       });
 
