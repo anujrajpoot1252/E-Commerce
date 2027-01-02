@@ -139,13 +139,19 @@
         }
 
         grid.innerHTML = featured
-          .map((p) => ShopEaseUI.renderProductCard(p, { showDetailsButton: false }))
+          .map((p) => ShopEaseUI.renderProductCard(p, { showDetailsButton: true }))
           .join("");
 
         grid.addEventListener("click", async (event) => {
-          const btn = event.target.closest('button[data-action="add"]');
+          const btn = event.target.closest('button[data-action]');
           if (!btn) return;
-          await ShopEaseUI.handleAddToCart(btn.dataset.id, 1);
+          if (btn.dataset.action === "details") {
+            window.location.href = `products.html?id=${encodeURIComponent(btn.dataset.id)}`;
+            return;
+          }
+          if (btn.dataset.action === "add") {
+            await ShopEaseUI.handleAddToCart(btn.dataset.id, 1);
+          }
         });
       } catch (err) {
         grid.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;

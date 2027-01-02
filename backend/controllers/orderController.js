@@ -1,6 +1,10 @@
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const User = require('../models/User');
+const { sendOrderConfirmation } = require('../utils/mailer');
+
+const CANCELLABLE_STATUSES = new Set(['Placed', 'Processing']);
 
 // 1. Place Order (Checkout)
 const createOrder = async (req, res) => {
@@ -52,6 +56,9 @@ const createOrder = async (req, res) => {
     // Clear cart after order is placed
     await Cart.findOneAndDelete({ userId });
 
+    const buyer = await User.findById(userId).select('name email').lean();
+    sendOrderConfirmation(order, buyer).catch(() => {});
+
     res.status(201).json({ message: 'Order placed successfully', order });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -89,8 +96,18 @@ const cancelOrder = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
+    if (order.userId.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'owner') {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
     if (order.status === 'Cancelled') {
       return res.status(400).json({ message: 'Order is already cancelled' });
+    }
+
+    if (!CANCELLABLE_STATUSES.has(order.status)) {
+      return res.status(400).json({
+        message: `Order cannot be cancelled once it is ${order.status}.`
+      });
     }
 
     // Update status
@@ -110,9 +127,56 @@ const cancelOrder = async (req, res) => {
   }
 };
 
+// 5. Request return or replacement (only after Delivered)
+const requestReturnOrReplacement = async (req, res) => {
+  try {
+    const { requestType, reason, videoUrl = '' } = req.body;
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    if (order.userId.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    if (order.status !== 'Delivered') {
+      return res.status(400).json({
+        message: 'Return or replacement can only be requested after delivery.'
+      });
+    }
+
+    if (!['Return', 'Replacement'].includes(requestType)) {
+      return res.status(400).json({ message: 'Request type must be Return or Replacement.' });
+    }
+
+    if (!reason || !String(reason).trim()) {
+      return res.status(400).json({ message: 'Please provide a reason for your request.' });
+    }
+
+    order.status = requestType === 'Return' ? 'Return Requested' : 'Replacement Requested';
+    order.returnRequest = {
+      requestType,
+      reason: String(reason).trim(),
+      videoUrl: String(videoUrl || '').trim(),
+      status: 'Requested',
+      requestedAt: new Date()
+    };
+    await order.save();
+
+    res.json({
+      message: `${requestType} request submitted successfully.`,
+      order
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   createOrder,
   getMyOrders,
   getOrderById,
-  cancelOrder
+  cancelOrder,
+  requestReturnOrReplacement
 };

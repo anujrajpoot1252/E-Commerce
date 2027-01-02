@@ -217,6 +217,20 @@
       function renderConfirmation(result, fallbackMethod) {
         const order = result.order || {};
         const payment = result.payment || {};
+        const user = ShopEaseAPI.getUser() || {};
+        const orderSummaryMsg = [
+          `AKCollection Order Confirmed!`,
+          `Order ID: ${order._id || ""}`,
+          `Customer: ${user.name || "Customer"}`,
+          `Amount: ₹${order.totalAmount || currentCart.totalPrice}`,
+          `Payment: ${order.paymentMethod || fallbackMethod}`,
+          payment.transactionId ? `Transaction ID: ${payment.transactionId}` : null,
+          `Track: https://theakcollections.com/orders.html`,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        const waHref = `https://wa.me/?text=${encodeURIComponent(orderSummaryMsg)}`;
+
         layout.style.display = "none";
         feedback.innerHTML = `
           <div class="card">
@@ -224,9 +238,11 @@
               <h2 class="card-title">Order Confirmed</h2>
               <span class="order-status placed">${ShopEaseUI.escapeHtml(order.status || "Placed")}</span>
             </div>
-            <p class="muted-text">
-              Your order has been placed and inventory has been updated.
-            </p>
+            <div class="alert alert-success">
+              Order confirmation message generated for ${ShopEaseUI.escapeHtml(
+                user.email || "your account"
+              )}. You can track status anytime in My Orders.
+            </div>
             <div class="summary-row">
               <span>Order ID</span>
               <span class="order-id">${ShopEaseUI.escapeHtml(order._id || "")}</span>
@@ -246,6 +262,7 @@
             </div>
             <div class="hero-actions">
               <a href="orders.html" class="btn">View order history</a>
+              <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Save / Send WhatsApp Receipt</a>
               <a href="products.html" class="btn btn-secondary">Continue shopping</a>
             </div>
           </div>
@@ -298,7 +315,7 @@
             key: gatewayOrder.keyId,
             amount: gatewayOrder.amount,
             currency: gatewayOrder.currency || "INR",
-            name: "ShopEase",
+            name: "AKCollection",
             description: `${paymentMethod} Order Payment`,
             order_id: gatewayOrder.orderId,
             prefill: {

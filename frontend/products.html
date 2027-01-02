@@ -319,11 +319,17 @@
 
       document.addEventListener("DOMContentLoaded", async () => {
         await ShopEaseUI.initShell();
-        const urlCategory = new URLSearchParams(window.location.search).get("category");
+        const params = new URLSearchParams(window.location.search);
+        const urlCategory = params.get("category");
+        const urlProductId = params.get("id");
         if (urlCategory) {
           setActiveCategoryPill(urlCategory);
         }
         await loadProducts();
+        if (urlProductId) {
+          const match = cachedProducts.find((p) => p._id === urlProductId);
+          if (match) openModal(match);
+        }
       });
     })();
   </script>

@@ -27,7 +27,14 @@ const orderSchema = new mongoose.Schema(
     },
     totalAmount: { type: Number, required: true },
     paymentMethod: { type: String, default: 'COD' },
-    status: { type: String, default: 'Placed' }
+    status: { type: String, default: 'Placed' },
+    returnRequest: {
+      requestType: { type: String, enum: ['Return', 'Replacement'], default: undefined },
+      reason: { type: String, default: '' },
+      videoUrl: { type: String, default: '' },
+      status: { type: String, enum: ['Requested', 'Approved', 'Rejected', 'Completed'], default: undefined },
+      requestedAt: { type: Date }
+    }
   },
   { timestamps: true }
 );

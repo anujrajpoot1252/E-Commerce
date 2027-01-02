@@ -182,6 +182,23 @@ describe("ShopEase REST API", () => {
       .put(`/api/orders/cancel/${createdOrderId}`)
       .set("Authorization", `Bearer ${customerToken}`);
     expect(cancelOrder.statusCode).toBe(200);
+
+    await Order.findByIdAndUpdate(createdOrderId, { status: "Delivered" });
+    const cancelDelivered = await request(app)
+      .put(`/api/orders/cancel/${createdOrderId}`)
+      .set("Authorization", `Bearer ${customerToken}`);
+    expect(cancelDelivered.statusCode).toBe(400);
+
+    const returnReq = await request(app)
+      .post(`/api/orders/${createdOrderId}/return-request`)
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({
+        requestType: "Replacement",
+        reason: "Size issue",
+        videoUrl: "https://drive.google.com/sample",
+      });
+    expect(returnReq.statusCode).toBe(200);
+    expect(returnReq.body.order.status).toBe("Replacement Requested");
   });
 
   test("Admin and Owner role boundaries are enforced", async () => {

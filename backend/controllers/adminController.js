@@ -8,6 +8,10 @@ const ALLOWED_ORDER_STATUSES = [
   "Shipped",
   "Delivered",
   "Cancelled",
+  "Return Requested",
+  "Replacement Requested",
+  "Returned",
+  "Replaced",
 ];
 
 // GET /api/admin/stats

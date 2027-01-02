@@ -3,6 +3,8 @@ const Order = require("../models/Order");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 const Payment = require("../models/Payment");
+const User = require("../models/User");
+const { sendOrderConfirmation } = require("../utils/mailer");
 
 const ONLINE_METHODS = new Set(["UPI", "Card"]);
 
@@ -185,6 +187,9 @@ const verifyPayment = async (req, res) => {
       },
     });
     await payment.save();
+
+    const buyer = await User.findById(userId).select("name email").lean();
+    sendOrderConfirmation(order, buyer, payment.transactionId).catch(() => {});
 
     res.status(201).json({
       message: "Payment verified and order placed",

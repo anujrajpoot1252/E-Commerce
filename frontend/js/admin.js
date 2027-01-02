@@ -4,7 +4,17 @@
  */
 
 (function () {
-  const ORDER_STATUSES = ["Placed", "Processing", "Shipped", "Delivered", "Cancelled"];
+  const ORDER_STATUSES = [
+    "Placed",
+    "Processing",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+    "Return Requested",
+    "Replacement Requested",
+    "Returned",
+    "Replaced",
+  ];
 
   const PAGE_TITLES = {
     overview: "Overview",
@@ -372,6 +382,19 @@
           <p>${escapeHtml(addressLine)}</p>
           ${addr.phone ? `<p class="muted">Phone: ${escapeHtml(addr.phone)}</p>` : ""}
         </div>
+        ${
+          order.returnRequest && order.returnRequest.requestType
+            ? `<div class="order-meta-card full">
+                <h4>${escapeHtml(order.returnRequest.requestType)} Request</h4>
+                <p>${escapeHtml(order.returnRequest.reason || "")}</p>
+                ${
+                  order.returnRequest.videoUrl
+                    ? `<p class="muted">Unboxing proof: ${escapeHtml(order.returnRequest.videoUrl)}</p>`
+                    : ""
+                }
+              </div>`
+            : ""
+        }
       </div>
       <div class="order-items-wrap">
         <table>

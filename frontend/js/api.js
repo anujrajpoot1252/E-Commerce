@@ -317,7 +317,11 @@
       const query = params.toString() ? `?${params.toString()}` : "";
 
       try {
-        return await this.request(`/products${query}`);
+        const liveList = await this.request(`/products${query}`);
+        if (!query && Array.isArray(liveList)) {
+          writeJSON(LOCAL_PRODUCTS_KEY, liveList);
+        }
+        return liveList;
       } catch (err) {
         if (err.status) throw err;
         this.mode = "local";
@@ -391,8 +395,15 @@
       }
 
       const products = ensureLocalProducts();
-      const product = products.find((p) => p._id === productId);
-      if (!product) throw new Error("Product not found");
+      let product = products.find((p) => p._id === productId);
+      if (!product && API_ORIGIN) {
+        try {
+          product = await this.request(`/products/${encodeURIComponent(productId)}`);
+        } catch {
+          product = null;
+        }
+      }
+      if (!product) throw new Error("Product not found. Please refresh the page.");
 
       const chosenSize = String(size || "").trim() || (Array.isArray(product.sizes) && product.sizes[0] ? product.sizes[0] : "");
       const cart = getLocalCart();
@@ -565,6 +576,10 @@
       if (!order) throw new Error("Order not found");
       if (order.status === "Cancelled") throw new Error("Order is already cancelled");
 
+      if (order.status !== "Placed" && order.status !== "Processing") {
+        throw new Error(`Order cannot be cancelled once it is ${order.status}.`);
+      }
+
       order.status = "Cancelled";
       writeJSON(LOCAL_ORDERS_KEY, orders);
 
@@ -576,6 +591,39 @@
       writeJSON(LOCAL_PRODUCTS_KEY, products);
 
       return { message: "Order cancelled and stock restored", order };
+    },
+
+    async requestOrderReturn(orderId, payload) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
+        try {
+          return await this.request(`/orders/${encodeURIComponent(orderId)}/return-request`, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+        } catch (err) {
+          if (err.status) throw err;
+          this.mode = "local";
+        }
+      }
+
+      const orders = readJSON(LOCAL_ORDERS_KEY, []);
+      const order = orders.find((o) => o._id === orderId);
+      if (!order) throw new Error("Order not found");
+      if (order.status !== "Delivered") {
+        throw new Error("Return or replacement can only be requested after delivery.");
+      }
+
+      order.status = payload.requestType === "Return" ? "Return Requested" : "Replacement Requested";
+      order.returnRequest = {
+        requestType: payload.requestType,
+        reason: payload.reason,
+        videoUrl: payload.videoUrl || "",
+        status: "Requested",
+        requestedAt: new Date().toISOString(),
+      };
+      writeJSON(LOCAL_ORDERS_KEY, orders);
+      return { message: `${payload.requestType} request submitted successfully.`, order };
     },
 
     async login(email, password) {

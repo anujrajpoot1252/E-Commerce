@@ -41,12 +41,49 @@
       <a href="products.html" class="btn btn-secondary btn-sm">Shop products</a>
     </div>
 
+    <div class="alert alert-info">
+      Return &amp; Replacement Policy: Continuous unboxing video is mandatory within 48 hours of delivery.
+      <a href="refund-policy.html" class="text-link">Read policy</a>
+    </div>
+
     <div id="ordersContainer">
       <div class="card">
         <p class="muted-text">Loading orders...</p>
       </div>
     </div>
   </main>
+
+  <dialog id="returnDialog" class="card payment-dialog">
+    <div class="card-header">
+      <h2 class="card-title">Return / Replacement Request</h2>
+      <button type="button" class="btn-secondary btn-sm" id="returnCloseBtn">Close</button>
+    </div>
+    <p class="muted-text payment-dialog-sub">
+      An unedited unboxing video is mandatory for return or replacement claims within 48 hours of delivery.
+    </p>
+    <form id="returnForm">
+      <input type="hidden" id="returnOrderId">
+      <div class="form-group">
+        <label class="form-label" for="returnType">Request Type</label>
+        <select id="returnType" class="form-input" required>
+          <option value="Replacement">Replacement</option>
+          <option value="Return">Return &amp; Refund</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="returnReason">Reason</label>
+        <textarea id="returnReason" class="form-textarea" rows="3" required placeholder="Describe damaged, defective, wrong, or missing item"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="returnVideoUrl">Unboxing Video Link (or confirm emailed to e1940969@gmail.com)</label>
+        <input id="returnVideoUrl" class="form-input" required placeholder="https://drive.google.com/... or Sent to e1940969@gmail.com">
+      </div>
+      <div class="payment-dialog-actions">
+        <button type="button" class="btn-secondary" id="returnCancelBtn">Cancel</button>
+        <button type="submit" class="btn" id="returnSubmitBtn">Submit Request</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="site-footer">
     <div class="footer-inner">
@@ -86,6 +123,9 @@
             .map((order) => {
               const status = order.status || "Placed";
               const isCancelled = status.toLowerCase() === "cancelled";
+              const canCancel = status === "Placed" || status === "Processing";
+              const canReturn = status === "Delivered";
+              const rr = order.returnRequest;
               const createdAt = order.createdAt
                 ? new Date(order.createdAt).toLocaleString("en-IN", {
                     dateStyle: "medium",
@@ -130,16 +170,30 @@
                       : ""
                   }
 
+                  ${
+                    rr && rr.requestType
+                      ? `<div class="order-address">
+                          <strong>${ShopEaseUI.escapeHtml(rr.requestType)} Request:</strong> ${ShopEaseUI.escapeHtml(
+                          rr.reason || ""
+                        )}${rr.videoUrl ? ` · Proof: ${ShopEaseUI.escapeHtml(rr.videoUrl)}` : ""}
+                        </div>`
+                      : ""
+                  }
+
                   <div class="order-bottom">
                     <strong class="order-total">Total: ${ShopEaseUI.formatINR(
                       order.totalAmount
                     )}</strong>
                     ${
-                      !isCancelled
+                      canCancel
                         ? `<button type="button" class="btn-danger btn-sm" data-action="cancel" data-id="${ShopEaseUI.escapeHtml(
                             order._id
                           )}">Cancel order</button>`
-                        : ""
+                        : canReturn
+                          ? `<button type="button" class="btn-secondary btn-sm" data-action="return" data-id="${ShopEaseUI.escapeHtml(
+                              order._id
+                            )}">Return / Replace</button>`
+                          : ""
                     }
                   </div>
                 </article>
@@ -153,9 +207,52 @@
         }
       }
 
+      const returnDialog = document.getElementById("returnDialog");
+      const returnForm = document.getElementById("returnForm");
+      const returnOrderIdInput = document.getElementById("returnOrderId");
+      const returnTypeInput = document.getElementById("returnType");
+      const returnReasonInput = document.getElementById("returnReason");
+      const returnVideoInput = document.getElementById("returnVideoUrl");
+      const returnSubmitBtn = document.getElementById("returnSubmitBtn");
+
+      document.getElementById("returnCloseBtn").addEventListener("click", () => returnDialog.close());
+      document.getElementById("returnCancelBtn").addEventListener("click", () => returnDialog.close());
+
+      returnForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        returnSubmitBtn.disabled = true;
+        returnSubmitBtn.textContent = "Submitting...";
+        try {
+          const res = await ShopEaseAPI.requestOrderReturn(returnOrderIdInput.value, {
+            requestType: returnTypeInput.value,
+            reason: returnReasonInput.value.trim(),
+            videoUrl: returnVideoInput.value.trim(),
+          });
+          returnDialog.close();
+          ShopEaseUI.showToast(res.message || "Request submitted.", "success");
+          await loadOrders();
+        } catch (err) {
+          ShopEaseUI.showToast(err.message || "Unable to submit request.", "error");
+        } finally {
+          returnSubmitBtn.disabled = false;
+          returnSubmitBtn.textContent = "Submit Request";
+        }
+      });
+
       container.addEventListener("click", async (event) => {
-        const btn = event.target.closest('button[data-action="cancel"]');
+        const btn = event.target.closest("button[data-action]");
         if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === "return") {
+          returnOrderIdInput.value = btn.dataset.id;
+          returnReasonInput.value = "";
+          returnVideoInput.value = "";
+          returnDialog.showModal();
+          return;
+        }
+
+        if (action !== "cancel") return;
         btn.disabled = true;
         btn.textContent = "Cancelling...";
         try {
