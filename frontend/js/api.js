@@ -161,6 +161,16 @@
     localStorage.setItem(key, JSON.stringify(value));
   }
 
+  function createAuthError(message = "Please sign in to continue.") {
+    const err = new Error(message);
+    err.status = 401;
+    return err;
+  }
+
+  function isLiveToken(token) {
+    return Boolean(token && token !== "local-preview-token");
+  }
+
   function ensureLocalProducts() {
     let items = readJSON(LOCAL_PRODUCTS_KEY, null);
     if (!Array.isArray(items) || items.length === 0) {
@@ -364,13 +374,19 @@
 
     async getCart() {
       const token = this.getToken();
-      if (token && token !== "local-preview-token") {
+      if (isLiveToken(token)) {
         try {
           return await this.request("/cart");
         } catch (err) {
-          if (err.status && err.status !== 401) throw err;
+          if (err.status && (err.status !== 401 || isHttpsPublic)) throw err;
+          if (isHttpsPublic) {
+            throw new Error("Unable to reach server. Please wait a moment and try again.");
+          }
           if (!err.status) this.mode = "local";
         }
+      } else if (isHttpsPublic) {
+        this.clearAuth();
+        throw createAuthError("Please sign in to view your cart.");
       }
       if (this.mode === "checking") await this.checkConnection();
       return getLocalCart();
@@ -378,7 +394,7 @@
 
     async addToCart(productId, quantity = 1, size = "") {
       const token = this.getToken();
-      if (token && token !== "local-preview-token") {
+      if (isLiveToken(token)) {
         try {
           let targetId = productId;
           if (String(productId).startsWith("seed-")) {
@@ -397,8 +413,14 @@
           });
         } catch (err) {
           if (err.status) throw err;
+          if (isHttpsPublic) {
+            throw new Error("Unable to reach server. Please wait a moment and try again.");
+          }
           this.mode = "local";
         }
+      } else if (isHttpsPublic) {
+        this.clearAuth();
+        throw createAuthError("Please sign in to add items to your cart.");
       }
 
       const products = ensureLocalProducts();
@@ -502,7 +524,7 @@
 
     async createOrder({ shippingAddress, paymentMethod = "COD" }) {
       const token = this.getToken();
-      if (token && token !== "local-preview-token") {
+      if (isLiveToken(token)) {
         try {
           return await this.request("/orders/create", {
             method: "POST",
@@ -510,8 +532,14 @@
           });
         } catch (err) {
           if (err.status) throw err;
+          if (isHttpsPublic) {
+            throw new Error("Server is waking up or unreachable. Please try placing your order again in a few seconds.");
+          }
           this.mode = "local";
         }
+      } else if (isHttpsPublic) {
+        this.clearAuth();
+        throw createAuthError("Please sign in to place your order.");
       }
 
       const products = ensureLocalProducts();
@@ -561,13 +589,19 @@
 
     async getMyOrders() {
       const token = this.getToken();
-      if (token && token !== "local-preview-token") {
+      if (isLiveToken(token)) {
         try {
           return await this.request("/orders/my-orders");
         } catch (err) {
-          if (err.status && err.status !== 401) throw err;
+          if (err.status && (err.status !== 401 || isHttpsPublic)) throw err;
+          if (isHttpsPublic) {
+            throw new Error("Unable to reach server. Please refresh in a few seconds.");
+          }
           if (!err.status) this.mode = "local";
         }
+      } else if (isHttpsPublic) {
+        this.clearAuth();
+        throw createAuthError("Please sign in to view your orders.");
       }
       return readJSON(LOCAL_ORDERS_KEY, []);
     },
@@ -649,6 +683,9 @@
         return res;
       } catch (err) {
         if (err.status) throw err;
+        if (isHttpsPublic) {
+          throw new Error("Server is waking up. Please try signing in again in a few seconds.");
+        }
         this.mode = "local";
         const demoUser = {
           id: "local-user-1",
@@ -669,6 +706,9 @@
         });
       } catch (err) {
         if (err.status) throw err;
+        if (isHttpsPublic) {
+          throw new Error("Server is waking up. Please try creating your account again in a few seconds.");
+        }
         this.mode = "local";
         return {
           message: "Account created (local preview). Please sign in.",
@@ -704,7 +744,7 @@
 
     async getAllOrders({ status = "", search = "" } = {}) {
       const token = this.getToken();
-      if (token && token !== "local-preview-token") {
+      if (isLiveToken(token)) {
         const params = new URLSearchParams();
         if (status) params.set("status", status);
         if (search.trim()) params.set("search", search.trim());
@@ -713,8 +753,14 @@
           return await this.request(`/admin/orders${query}`);
         } catch (err) {
           if (err.status) throw err;
+          if (isHttpsPublic) {
+            throw new Error("Unable to reach server. Please refresh in a few seconds.");
+          }
           this.mode = "local";
         }
+      } else if (isHttpsPublic) {
+        this.clearAuth();
+        throw createAuthError("Admin sign-in required.");
       }
 
       let orders = readJSON(LOCAL_ORDERS_KEY, []);
@@ -735,7 +781,7 @@
 
     async updateOrderStatus(orderId, status) {
       const token = this.getToken();
-      if (token && token !== "local-preview-token") {
+      if (isLiveToken(token)) {
         try {
           return await this.request(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
             method: "PUT",
@@ -743,8 +789,14 @@
           });
         } catch (err) {
           if (err.status) throw err;
+          if (isHttpsPublic) {
+            throw new Error("Unable to reach server. Please try again in a few seconds.");
+          }
           this.mode = "local";
         }
+      } else if (isHttpsPublic) {
+        this.clearAuth();
+        throw createAuthError("Admin sign-in required.");
       }
 
       const orders = readJSON(LOCAL_ORDERS_KEY, []);
