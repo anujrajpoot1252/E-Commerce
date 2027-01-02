@@ -88,43 +88,11 @@ const getOrderById = async (req, res) => {
   }
 };
 
-// 4. Cancel order and restore stock
-const cancelOrder = async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-    if (!order) {
-      return res.status(404).json({ message: 'Order not found' });
-    }
-
-    if (order.userId.toString() !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'owner') {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-
-    if (order.status === 'Cancelled') {
-      return res.status(400).json({ message: 'Order is already cancelled' });
-    }
-
-    if (!CANCELLABLE_STATUSES.has(order.status)) {
-      return res.status(400).json({
-        message: `Order cannot be cancelled once it is ${order.status}.`
-      });
-    }
-
-    // Update status
-    order.status = 'Cancelled';
-    await order.save();
-
-    // Add stock back to products
-    for (let item of order.items) {
-      await Product.findByIdAndUpdate(item.productId, {
-        $inc: { stock: item.quantity }
-      });
-    }
-
-    res.json({ message: 'Order cancelled and stock restored', order });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+// 4. Order cancellation is disabled once placed
+const cancelOrder = async (_req, res) => {
+  return res.status(403).json({
+    message: 'Order cancellation is disabled once an order is placed.'
+  });
 };
 
 // 5. Request return or replacement (only after Delivered)

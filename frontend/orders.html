@@ -123,7 +123,6 @@
             .map((order) => {
               const status = order.status || "Placed";
               const isCancelled = status.toLowerCase() === "cancelled";
-              const canCancel = status === "Placed" || status === "Processing";
               const canReturn = status === "Delivered";
               const rr = order.returnRequest;
               const createdAt = order.createdAt
@@ -185,15 +184,11 @@
                       order.totalAmount
                     )}</strong>
                     ${
-                      canCancel
-                        ? `<button type="button" class="btn-danger btn-sm" data-action="cancel" data-id="${ShopEaseUI.escapeHtml(
+                      canReturn
+                        ? `<button type="button" class="btn-secondary btn-sm" data-action="return" data-id="${ShopEaseUI.escapeHtml(
                             order._id
-                          )}">Cancel order</button>`
-                        : canReturn
-                          ? `<button type="button" class="btn-secondary btn-sm" data-action="return" data-id="${ShopEaseUI.escapeHtml(
-                              order._id
-                            )}">Return / Replace</button>`
-                          : ""
+                          )}">Return / Replace</button>`
+                        : ""
                     }
                   </div>
                 </article>
@@ -249,20 +244,6 @@
           returnReasonInput.value = "";
           returnVideoInput.value = "";
           returnDialog.showModal();
-          return;
-        }
-
-        if (action !== "cancel") return;
-        btn.disabled = true;
-        btn.textContent = "Cancelling...";
-        try {
-          await ShopEaseAPI.cancelOrder(btn.dataset.id);
-          ShopEaseUI.showToast("Order cancelled and stock restored.", "info");
-          await loadOrders();
-        } catch (err) {
-          ShopEaseUI.showToast(err.message || "Unable to cancel order.", "error");
-          btn.disabled = false;
-          btn.textContent = "Cancel order";
         }
       });
 

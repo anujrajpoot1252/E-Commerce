@@ -69,9 +69,7 @@
       const authLink = document.getElementById("navAuthLink");
       if (!authLink) return;
       const user = ShopEaseAPI.getUser();
-      const isStaticHost = /\.(github\.io|vercel\.app|netlify\.app|pages\.dev)$/i.test(
-        window.location.hostname
-      );
+      const isStaticHost = !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
       if (user) {
         const firstName = user.name ? user.name.split(" ")[0] : "Account";
         if (isStaticHost) {
@@ -178,6 +176,14 @@
         this.showToast("Added to cart.", "success");
         return true;
       } catch (err) {
+        if (err && err.status === 401) {
+          this.renderAuthNav();
+          this.showToast("Please sign in to add items to your cart.", "error");
+          setTimeout(() => {
+            window.location.href = "login.html";
+          }, 900);
+          return false;
+        }
         this.showToast(err.message || "Unable to add item.", "error");
         return false;
       }

@@ -181,14 +181,9 @@ describe("ShopEase REST API", () => {
     const cancelOrder = await request(app)
       .put(`/api/orders/cancel/${createdOrderId}`)
       .set("Authorization", `Bearer ${customerToken}`);
-    expect(cancelOrder.statusCode).toBe(200);
+    expect(cancelOrder.statusCode).toBe(404);
 
     await Order.findByIdAndUpdate(createdOrderId, { status: "Delivered" });
-    const cancelDelivered = await request(app)
-      .put(`/api/orders/cancel/${createdOrderId}`)
-      .set("Authorization", `Bearer ${customerToken}`);
-    expect(cancelDelivered.statusCode).toBe(400);
-
     const returnReq = await request(app)
       .post(`/api/orders/${createdOrderId}/return-request`)
       .set("Authorization", `Bearer ${customerToken}`)

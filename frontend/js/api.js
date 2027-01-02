@@ -287,7 +287,14 @@
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const err = new Error(payload.message || `Request failed (${response.status})`);
+        if (response.status === 401) {
+          this.clearAuth();
+        }
+        const message =
+          response.status === 401
+            ? "Please sign in again to continue."
+            : payload.message || `Request failed (${response.status})`;
+        const err = new Error(message);
         err.status = response.status;
         throw err;
       }
@@ -427,7 +434,8 @@
     },
 
     async updateCartItem(productId, quantity) {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
           return await this.request("/cart/update", {
             method: "PUT",
@@ -459,7 +467,8 @@
     },
 
     async removeFromCart(productId) {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
           return await this.request(`/cart/remove/${encodeURIComponent(productId)}`, {
             method: "DELETE",
@@ -477,7 +486,8 @@
     },
 
     async clearCart() {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
           return await this.request("/cart/clear", { method: "DELETE" });
         } catch (err) {
@@ -491,7 +501,8 @@
     },
 
     async createOrder({ shippingAddress, paymentMethod = "COD" }) {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
           return await this.request("/orders/create", {
             method: "POST",
@@ -521,6 +532,7 @@
         name: item.productId.name,
         price: item.price,
         quantity: item.quantity,
+        size: item.size || "",
       }));
 
       for (const item of cart.items) {
@@ -548,7 +560,8 @@
     },
 
     async getMyOrders() {
-      if (this.getToken()) {
+      const token = this.getToken();
+      if (token && token !== "local-preview-token") {
         try {
           return await this.request("/orders/my-orders");
         } catch (err) {
