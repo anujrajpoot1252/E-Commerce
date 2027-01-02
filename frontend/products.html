@@ -113,7 +113,8 @@
         <div class="qty-input-box">
           <input type="number" id="modalQty" class="form-input" min="1" value="1" aria-label="Quantity">
         </div>
-        <button type="button" id="modalAddBtn" class="btn-block">Add to cart</button>
+        <button type="button" id="modalAddBtn" class="btn-secondary">Add to cart</button>
+        <button type="button" id="modalBuyBtn" class="btn">Buy Now</button>
       </div>
     </div>
   </div>
@@ -155,6 +156,7 @@
       const modalSize = document.getElementById("modalSize");
       const modalQty = document.getElementById("modalQty");
       const modalAddBtn = document.getElementById("modalAddBtn");
+      const modalBuyBtn = document.getElementById("modalBuyBtn");
 
       let activeCategory = "all";
       let cachedProducts = [];
@@ -247,6 +249,7 @@
         modalQty.max = String(Math.max(stock, 1));
         modalQty.disabled = stock <= 0;
         modalAddBtn.disabled = stock <= 0;
+        if (modalBuyBtn) modalBuyBtn.disabled = stock <= 0;
 
         const sizes = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
         if (sizes.length > 0) {
@@ -275,6 +278,8 @@
         const id = btn.dataset.id;
         if (btn.dataset.action === "add") {
           await ShopEaseUI.handleAddToCart(id, 1);
+        } else if (btn.dataset.action === "buy") {
+          await ShopEaseUI.handleAddToCart(id, 1, "", { redirectToCheckout: true });
         } else if (btn.dataset.action === "details") {
           const product = cachedProducts.find((p) => p._id === id);
           if (product) openModal(product);
@@ -316,6 +321,15 @@
         const ok = await ShopEaseUI.handleAddToCart(selectedProduct._id, qty, size);
         if (ok) closeModal();
       });
+
+      if (modalBuyBtn) {
+        modalBuyBtn.addEventListener("click", async () => {
+          if (!selectedProduct) return;
+          const qty = Math.max(1, Number(modalQty.value || 1));
+          const size = modalSizeRow && !modalSizeRow.classList.contains("hidden") ? modalSize.value : "";
+          await ShopEaseUI.handleAddToCart(selectedProduct._id, qty, size, { redirectToCheckout: true });
+        });
+      }
 
       document.addEventListener("DOMContentLoaded", async () => {
         await ShopEaseUI.initShell();

@@ -107,7 +107,11 @@
           const email = document.getElementById("email").value.trim();
           const password = document.getElementById("password").value;
           await ShopEaseAPI.login(email, password);
-          window.location.href = "products.html";
+          const nextParam = new URLSearchParams(window.location.search).get("next") || "";
+          const safeNext = /^(products|cart|checkout|orders|index)\.html$/i.test(nextParam)
+            ? nextParam
+            : "products.html";
+          window.location.href = safeNext;
         } catch (err) {
           alertBox.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(
             err.message || "Sign in failed."

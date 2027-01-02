@@ -158,10 +158,15 @@
                   ? `<button type="button" class="btn-secondary btn-sm" data-action="details" data-id="${safeId}">Details</button>`
                   : ""
               }
-              <button type="button" class="btn-add" data-action="add" data-id="${safeId}" ${
+              <button type="button" class="btn-secondary btn-sm btn-cart-sm" data-action="add" data-id="${safeId}" ${
                 stock <= 0 ? "disabled" : ""
               }>
                 ${stock <= 0 ? "Out of stock" : "Add to cart"}
+              </button>
+              <button type="button" class="btn-add btn-buy-now" data-action="buy" data-id="${safeId}" ${
+                stock <= 0 ? "disabled" : ""
+              }>
+                Buy Now
               </button>
             </div>
           </div>
@@ -169,19 +174,24 @@
       `;
     },
 
-    async handleAddToCart(productId, quantity = 1, size = "") {
+    async handleAddToCart(productId, quantity = 1, size = "", { redirectToCheckout = false } = {}) {
       try {
         await ShopEaseAPI.addToCart(productId, quantity, size);
         await this.updateCartBadge();
+        if (redirectToCheckout) {
+          window.location.href = "checkout.html";
+          return true;
+        }
         this.showToast("Added to cart.", "success");
         return true;
       } catch (err) {
         if (err && err.status === 401) {
           this.renderAuthNav();
-          this.showToast("Please sign in to add items to your cart.", "error");
+          this.showToast("Please sign in to continue.", "error");
+          const next = redirectToCheckout ? "?next=checkout.html" : "";
           setTimeout(() => {
-            window.location.href = "login.html";
-          }, 900);
+            window.location.href = `login.html${next}`;
+          }, 800);
           return false;
         }
         this.showToast(err.message || "Unable to add item.", "error");

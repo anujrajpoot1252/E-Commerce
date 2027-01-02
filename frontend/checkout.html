@@ -40,70 +40,88 @@
 
     <div class="split-layout" id="checkoutLayout">
       <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Shipping and Payment</h2>
+        <div class="checkout-steps" aria-label="Checkout steps">
+          <span class="checkout-step active" id="stepBadge1">1. Address</span>
+          <span class="checkout-step" id="stepBadge2">2. Payment</span>
         </div>
 
         <form id="checkoutForm">
-          <div class="form-group">
-            <label class="form-label" for="address">Street address</label>
-            <textarea
-              id="address"
-              name="address"
-              class="form-textarea"
-              rows="3"
-              required
-              placeholder="House / Flat number, street, landmark"
-            ></textarea>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="city">City</label>
-              <input
-                type="text"
-                id="city"
-                name="city"
-                class="form-input"
-                required
-                placeholder="New Delhi"
-              >
+          <div id="checkoutStep1">
+            <div class="card-header">
+              <h2 class="card-title">Delivery Address</h2>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="phone">Phone number</label>
-              <input
-                type="tel"
-                id="phone"
-                name="phone"
-                class="form-input"
+              <label class="form-label" for="address">Street address</label>
+              <textarea
+                id="address"
+                name="address"
+                class="form-textarea"
+                rows="3"
                 required
-                minlength="10"
-                maxlength="15"
-                placeholder="9876543210"
-              >
+                placeholder="House / Flat number, street, landmark"
+              ></textarea>
             </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="city">City</label>
+                <input
+                  type="text"
+                  id="city"
+                  name="city"
+                  class="form-input"
+                  required
+                  placeholder="New Delhi"
+                >
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="phone">Phone number</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  class="form-input"
+                  required
+                  minlength="10"
+                  maxlength="15"
+                  placeholder="9876543210"
+                >
+              </div>
+            </div>
+
+            <button type="button" id="continueToPaymentBtn" class="btn-block">Continue</button>
           </div>
 
-          <div class="form-group">
-            <span class="form-label">Payment method</span>
-            <div class="radio-group">
-              <label class="radio-option">
-                <input type="radio" name="paymentMethod" value="COD" checked>
-                <span>Cash on Delivery (COD)</span>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="paymentMethod" value="UPI">
-                <span>UPI Payment</span>
-              </label>
-              <label class="radio-option">
-                <input type="radio" name="paymentMethod" value="Card">
-                <span>Credit / Debit Card</span>
-              </label>
+          <div id="checkoutStep2" class="hidden">
+            <div class="card-header">
+              <h2 class="card-title">Select Payment Method</h2>
+              <button type="button" id="backToAddressBtn" class="btn-secondary btn-sm">Change Address</button>
             </div>
-          </div>
 
-          <button type="submit" id="placeOrderBtn" class="btn-block">Confirm &amp; Place Order</button>
+            <div id="addressPreviewBox" class="address-preview-box"></div>
+
+            <div class="form-group">
+              <span class="form-label">Choose how you want to pay</span>
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="paymentMethod" value="UPI" checked>
+                  <span>UPI / Paytm / GPay / PhonePe (QR Scanner)</span>
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="paymentMethod" value="Card">
+                  <span>Debit / Credit Card</span>
+                </label>
+                <label class="radio-option">
+                  <input type="radio" name="paymentMethod" value="COD">
+                  <span>Cash on Delivery (COD)</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" id="placeOrderBtn" class="btn-block">Place Order</button>
+          </div>
         </form>
       </section>
 
@@ -168,6 +186,13 @@
     (function () {
       const form = document.getElementById("checkoutForm");
       const placeOrderBtn = document.getElementById("placeOrderBtn");
+      const continueBtn = document.getElementById("continueToPaymentBtn");
+      const backToAddressBtn = document.getElementById("backToAddressBtn");
+      const step1Box = document.getElementById("checkoutStep1");
+      const step2Box = document.getElementById("checkoutStep2");
+      const stepBadge1 = document.getElementById("stepBadge1");
+      const stepBadge2 = document.getElementById("stepBadge2");
+      const addressPreviewBox = document.getElementById("addressPreviewBox");
       const itemsList = document.getElementById("checkoutItemsList");
       const totalEl = document.getElementById("checkoutTotal");
       const feedback = document.getElementById("checkoutFeedback");
@@ -335,6 +360,32 @@
         });
       }
 
+      function goToStep(stepNumber) {
+        const showStep2 = stepNumber === 2;
+        step1Box.classList.toggle("hidden", showStep2);
+        step2Box.classList.toggle("hidden", !showStep2);
+        stepBadge1.classList.toggle("active", !showStep2);
+        stepBadge2.classList.toggle("active", showStep2);
+      }
+
+      continueBtn.addEventListener("click", () => {
+        feedback.innerHTML = "";
+        const address = document.getElementById("address").value.trim();
+        const city = document.getElementById("city").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        if (!address || !city || phone.length < 10) {
+          feedback.innerHTML = '<div class="alert alert-error">Please enter a valid address, city, and 10-digit phone number.</div>';
+          return;
+        }
+        addressPreviewBox.innerHTML = `<strong>Deliver to:</strong> ${ShopEaseUI.escapeHtml(address)}, ${ShopEaseUI.escapeHtml(city)} · ${ShopEaseUI.escapeHtml(phone)}`;
+        goToStep(2);
+      });
+
+      backToAddressBtn.addEventListener("click", () => {
+        feedback.innerHTML = "";
+        goToStep(1);
+      });
+
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         feedback.innerHTML = "";
@@ -379,7 +430,7 @@
             err.message || "Unable to place order."
           )}</div>`;
           placeOrderBtn.disabled = false;
-          placeOrderBtn.textContent = "Confirm & Place Order";
+          placeOrderBtn.textContent = "Place Order";
         }
       });
 
@@ -390,8 +441,9 @@
           renderSummary();
         } catch (err) {
           if (err && err.status === 401) {
-            itemsList.innerHTML = `<div class="alert alert-info">Please <a href="login.html" class="text-link">sign in</a> to complete your order.</div>`;
+            itemsList.innerHTML = `<div class="alert alert-info">Please <a href="login.html?next=checkout.html" class="text-link">sign in</a> to complete your order.</div>`;
             placeOrderBtn.disabled = true;
+            continueBtn.disabled = true;
             return;
           }
           itemsList.innerHTML = `<div class="alert alert-error">${ShopEaseUI.escapeHtml(err.message)}</div>`;
